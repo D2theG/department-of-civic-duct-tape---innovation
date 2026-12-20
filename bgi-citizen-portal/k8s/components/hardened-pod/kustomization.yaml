@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Non-root, read-only root FS, all caps dropped, RuntimeDefault seccomp.
+# Juice Shop writes into ftp/, frontend/dist/, logs/, data/ and i18n/ at
+# startup, so those become emptyDirs pre-filled from the image by an init
+# container (the image is distroless: no shell, so the copy uses node).
+patches:
+  - path: deployment-patch.yaml
+    target:
+      kind: Deployment
+      name: bgi-citizen-portal

@@ -1,0 +1,163 @@
+# =============================================================================
+# BGI Citizen Portal (org:bgi / sub_org:cpe) - portable automation targets
+#
+# Orchestrator-agnostic: the same targets run on a laptop, GitHub Actions,
+# GitLab CI or Azure DevOps (DCDTI-STD-001 §4.4).
+#
+#   make help
+# =============================================================================
+
+SHELL := /usr/bin/env bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+TF_DIR    := infra/terraform
+K8S_DIR   := k8s
+BUILD_DIR := build
+ENVS      := dev stage prod
+ENV       ?= dev
+
+# --- lab_owner: explicit, else derived from az CLI / git identity -----------
+# Normalized to ^[a-z][a-z0-9-]{0,18}[a-z0-9]$ (DCDTI-STD-001 §2.1).
+define normalize_owner
+$(shell printf '%s' "$(1)" | cut -d@ -f1 | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-' | sed -E 's/^[^a-z]+//; s/-+/-/g' | cut -c1-20 | sed -E 's/-+$$//')
+endef
+
+LAB_OWNER_SOURCE ?= $(or $(shell az account show --query user.name -o tsv 2>/dev/null),$(shell git config user.email 2>/dev/null))
+LAB_OWNER        ?= $(call normalize_owner,$(LAB_OWNER_SOURCE))
+LAB_OWNER_EMAIL  ?= $(shell git config user.email 2>/dev/null)
+LAB_TTL_DAYS     ?= 7
+LAB_TTL_DATE     ?= $(shell date -u -d "+$(LAB_TTL_DAYS) days" +%F 2>/dev/null || date -u -v+$(LAB_TTL_DAYS)d +%F)
+
+# Source ranges allowed to reach the dev LoadBalancer. Default: your public IP.
+DEV_LB_SOURCE_RANGES ?= $(shell curl -fsS https://api.ipify.org 2>/dev/null | sed 's|$$|/32|')
+
+# Image override, e.g. IMAGE=acrdcdtibgiabc123.azurecr.io/bgi/cpe/bgi-citizen-portal:sha-1a2b3c4
+IMAGE ?=
+
+export TF_VAR_lab_owner       = $(LAB_OWNER)
+export TF_VAR_lab_owner_email = $(LAB_OWNER_EMAIL)
+export TF_VAR_lab_ttl_date    = $(LAB_TTL_DATE)
+
+tf_out = terraform -chdir=$(TF_DIR) output -raw $(1)
+tf_json = terraform -chdir=$(TF_DIR) output -json $(1)
+
+.PHONY: help
+help: ## Show targets
+	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z0-9_-]+:.*##/{printf "  \033[36m%-20s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
+	@echo
+	@echo "  LAB_OWNER=$(LAB_OWNER)  LAB_TTL_DATE=$(LAB_TTL_DATE)  ENV=$(ENV)"
+
+.PHONY: check-owner
+check-owner:
+	@[[ "$(LAB_OWNER)" =~ ^[a-z][a-z0-9-]{0,18}[a-z0-9]$$ ]] || { echo "LAB_OWNER '$(LAB_OWNER)' invalid; pass LAB_OWNER=jane-doe"; exit 1; }
+
+# --- Terraform ---------------------------------------------------------------
+
+.PHONY: tf-init tf-plan tf-apply tf-destroy tf-output
+tf-init: ## terraform init (uses backend.hcl if present)
+	@if [[ -f $(TF_DIR)/backend.hcl ]]; then terraform -chdir=$(TF_DIR) init -backend-config=backend.hcl; else terraform -chdir=$(TF_DIR) init; fi
+
+tf-plan: check-owner ## terraform plan
+	terraform -chdir=$(TF_DIR) plan -out=tfplan
+
+tf-apply: check-owner ## terraform apply the saved plan (run tf-plan first)
+	terraform -chdir=$(TF_DIR) apply tfplan
+
+tf-destroy: check-owner ## Destroy the whole lab stack
+	terraform -chdir=$(TF_DIR) destroy
+
+tf-output: ## Show Terraform outputs
+	terraform -chdir=$(TF_DIR) output
+
+# --- Cluster access ------------------------------------------------------------
+
+.PHONY: aks-creds
+aks-creds: ## Fetch kubeconfig (Entra auth via kubelogin)
+	az aks get-credentials --overwrite-existing \
+	  --resource-group "$$($(call tf_out,resource_group_name))" \
+	  --name "$$($(call tf_out,aks_name))"
+	kubelogin convert-kubeconfig -l azurecli
+
+# --- Kubernetes ----------------------------------------------------------------
+# build/<env>/ is a per-operator Kustomize layer generated from Terraform
+# outputs on top of the committed, operator-neutral overlays. It is
+# gitignored, so the repo never carries anyone's lab_owner or client IDs.
+
+.PHONY: k8s-render
+k8s-render: check-owner ## Render build/$(ENV) (ENV=dev|stage|prod)
+	@mkdir -p $(BUILD_DIR)/$(ENV)
+	@if [[ "$(ENV)" == "dev" && -z "$(strip $(DEV_LB_SOURCE_RANGES))" ]]; then \
+	  echo "Could not detect your public IP. Set DEV_LB_SOURCE_RANGES (an empty list would expose dev to the whole internet)."; exit 1; fi
+	@CLIENT_ID=$$($(call tf_json,k8s_env) | jq -r '.["$(ENV)"].workload_identity_client'); \
+	{ \
+	  echo "apiVersion: kustomize.config.k8s.io/v1beta1"; \
+	  echo "kind: Kustomization"; \
+	  echo "resources: [../../$(K8S_DIR)/overlays/$(ENV)]"; \
+	  echo "labels:"; \
+	  echo "  - pairs: { lab_owner: $(LAB_OWNER) }"; \
+	  echo "    includeTemplates: true"; \
+	  echo "patches:"; \
+	  echo "  - target: { kind: ServiceAccount, name: sa-bgi-citizen-portal-app }"; \
+	  echo "    patch: |-"; \
+	  echo "      - op: replace"; \
+	  echo "        path: /metadata/annotations/azure.workload.identity~1client-id"; \
+	  echo "        value: \"$$CLIENT_ID\""; \
+	  if [[ "$(ENV)" == "dev" ]]; then \
+	    echo "  - target: { kind: Service, name: bgi-citizen-portal }"; \
+	    echo "    patch: |-"; \
+	    echo "      - op: replace"; \
+	    echo "        path: /spec/loadBalancerSourceRanges"; \
+	    echo "        value: [$$(echo '$(DEV_LB_SOURCE_RANGES)' | sed 's/[ ,]\+/, /g')]"; \
+	  fi; \
+	  if [[ -n "$(IMAGE)" ]]; then \
+	    echo "images:"; \
+	    echo "  - name: docker.io/bkimminich/juice-shop"; \
+	    echo "    newName: $${IMAGE%:*}"; \
+	    echo "    newTag: $${IMAGE##*:}"; \
+	  fi; \
+	} > $(BUILD_DIR)/$(ENV)/kustomization.yaml
+	@kubectl kustomize $(BUILD_DIR)/$(ENV) > $(BUILD_DIR)/$(ENV)/rendered.yaml
+	@echo "rendered $(BUILD_DIR)/$(ENV)/rendered.yaml"
+
+.PHONY: k8s-dev-secret
+k8s-dev-secret: ## dev only: mount the dev storage account key as a Secret (CNAPP attack path)
+	@SHARED=$$($(call tf_json,k8s_env) | jq -r '.dev.shared_key_enabled'); \
+	if [[ "$$SHARED" != "true" ]]; then echo "enable_cspm_misconfigs=false: skipping dev credential Secret"; exit 0; fi; \
+	ACCT=$$($(call tf_json,k8s_env) | jq -r '.dev.storage_account'); \
+	KEY=$$(az storage account keys list -g "$$($(call tf_out,resource_group_name))" -n "$$ACCT" --query '[0].value' -o tsv); \
+	kubectl create namespace bgi-citizen-portal-dev --dry-run=client -o yaml | kubectl apply -f -; \
+	kubectl -n bgi-citizen-portal-dev create secret generic bgi-dev-storage-credentials \
+	  --from-literal=AZURE_STORAGE_ACCOUNT="$$ACCT" \
+	  --from-literal=AZURE_STORAGE_KEY="$$KEY" \
+	  --dry-run=client -o yaml | kubectl apply -f -
+
+.PHONY: k8s-deploy
+k8s-deploy: k8s-render ## Apply build/$(ENV) to the cluster
+	@if [[ "$(ENV)" == "dev" ]]; then $(MAKE) --no-print-directory k8s-dev-secret; fi
+	kubectl apply -f $(BUILD_DIR)/$(ENV)/rendered.yaml
+	kubectl -n bgi-citizen-portal-$(ENV) rollout status deploy/bgi-citizen-portal --timeout=10m
+
+.PHONY: k8s-deploy-all
+k8s-deploy-all: ## Deploy dev, stage and prod
+	@for e in $(ENVS); do $(MAKE) --no-print-directory k8s-deploy ENV=$$e; done
+
+.PHONY: k8s-destroy
+k8s-destroy: ## Delete all three portal namespaces
+	@for e in $(ENVS); do kubectl delete namespace bgi-citizen-portal-$$e --ignore-not-found; done
+
+.PHONY: dev-url
+dev-url: ## Print the dev LoadBalancer URL
+	@echo "http://$$(kubectl -n bgi-citizen-portal-dev get svc bgi-citizen-portal -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+
+# --- One-shot -----------------------------------------------------------------
+
+.PHONY: up down
+up: tf-init tf-plan tf-apply aks-creds k8s-deploy-all ## Everything: infra + all three envs
+down: ## Tear down namespaces, then infra
+	-$(MAKE) --no-print-directory k8s-destroy
+	$(MAKE) --no-print-directory tf-destroy
+
+.PHONY: clean
+clean: ## Remove generated build/ files
+	rm -rf $(BUILD_DIR) $(TF_DIR)/tfplan

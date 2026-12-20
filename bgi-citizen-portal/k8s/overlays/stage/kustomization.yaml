@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# stage / medium  ->  "Pre-Production Verification Gate"
+#   * hardened pod (same spec as prod)
+#   * ClusterIP only; default-deny with ingress allowed from the DAST runner
+namespace: bgi-citizen-portal-stage
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - networkpolicy.yaml
+
+components:
+  - ../../components/hardened-pod
+
+labels:
+  - pairs:
+      org: bgi
+      sub_org: cpe
+      env: stage
+      criticality: medium
+      managed_by: kustomize
+    includeTemplates: true
+
+images:
+  # Placeholder until Dockerfile.bgi / ACR builds exist. The Makefile swaps
+  # this for acrdcdtibgi{suffix}.azurecr.io/bgi/cpe/bgi-citizen-portal:sha-xxxx.
+  - name: bgi-citizen-portal
+    newName: docker.io/bkimminich/juice-shop
+    newTag: v20.5.0
