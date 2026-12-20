@@ -1,0 +1,203 @@
+# DCDTI-STD-001: Multi-Cloud Organization, Taxonomy, Identity & Application Engineering Specification
+
+**Document ID:** `DCDTI-STD-001` (Enterprise System of Record)  
+**Revision:** `1.2` (Multi-Cloud AWS / GCP / Azure Scope + Multi-Operator `lab_owner` + Prisma-to-Cortex Bridging)  
+**Cloud Footprint:** Microsoft Azure (`org: bgi`), Amazon Web Services (`org: bpi`), Google Cloud Platform (`org: bpi` / analytics), and Multi-Cloud Enterprise Foundation (`org: ocio`)  
+**Security Platform Scope:** Palo Alto Networks **Cortex XSIAM** & **Cortex Cloud**, plus scoped **Prisma Cloud** validation for migration and feature-parity bridging  
+
+---
+
+## 1. Complete Organization Hierarchy & Persona Registry
+
+All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`) so keys evaluate identically across AWS resource tags, strict GCP labels, case-insensitive Azure Resource Manager APIs, and case-sensitive Kubernetes labels and Cortex XSIAM XQL queries.
+
+### 1.1 Agency Structural Matrix (Multi-Cloud Enterprise)
+
+| Tier | Parent | Canonical Code | Full Official Name | Primary Cloud Anchor | Functional Orientation & Lab Security Role | Official Tagline |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Cabinet Agency (Root)** | Executive Branch | `agency: dcdti` | **Department of Civic Duct Tape & Innovation** | Multi-Cloud Root (AWS Org / GCP Org / Azure Tenant) | Federal parent department & federated identity root (`dcdti.gov.example`) | *"Holding Modern Governance Together, One Roll at a Time."* |
+| **Org 1 (Operating Bureau)** | `dcdti` | `org: bgi` | **Bureau of Good Intentions** | **Microsoft Azure** | Public citizen services, municipal permitting, and external portal risk owner | *"Meaning Well Since Fiscal Year 1974."* |
+| **Sub-Org 1A (App Dev)** | `org: bgi` | `sub_org: cpe` | **Citizen Portal Engineering** | **Azure (AKS + Blob)** | Owns **App 1 (`bgi-citizen-portal`)**, AKS namespaces, CI/CD pipelines, and citizen DSPM Blob stores | *"Move Fast and Patch Things."* |
+| **Sub-Org 1B (Business Ops)** | `org: bgi` | `sub_org: rpo` | **Requisition & Permit Operations** | Azure / SaaS | Non-technical caseworkers generating baseline administrative portal & storage read telemetry | *"Every Waiver Stamped Eventually."* |
+| **Sub-Org 1C (Bureau GRC)** | `org: bgi` | `sub_org: oao` | **Office of Adhesive Oversight** | Azure (Read-Only) | Scoped SBAC consumer (`org: bgi` read-only across Cortex Cloud, Prisma Cloud, and XSIAM) | *"Trust, Verify, Laminated."* |
+| **Org 2 (Operating Bureau)** | `dcdti` | `org: bpi` | **Bureau of Provisional Infrastructure** | **AWS & GCP** | Inter-agency adhesive logistics, warehouse APIs, and civic telemetry analytics | *"Permanent Solutions Are Out of Scope."* |
+| **Sub-Org 2A (App Dev)** | `org: bpi` | `sub_org: sle` | **Supply Ledger Engineering** | **AWS (EKS / RDS / S3)** & **GCP (GKE / GCS)** | Owns **App 2 (`bpi-adhesive-ledger`)** and cross-cloud data pipelines for multi-cloud CNAPP/DSPM contrast | *"Eventually Consistent Tape Counts."* |
+| **Sub-Org 2B (Field Ops)** | `org: bpi` | `sub_org: fdo` | **Field Dispatch Operations** | AWS / GCP API Clients | Exercises authenticated service-to-service API traffic and cross-cloud IAM federation | *"On Site With Two Rolls to Spare."* |
+| **Org 3 (Agency OCIO/CISO)** | `dcdti` | `org: ocio` | **Office of the Chief Tape Officer** | **Multi-Cloud (AWS + GCP + Azure)** | Enterprise IT foundation, identity federation, Prisma-to-Cortex migration governance, and global SOC | *"Centralized Adhesion, Federated Blame."* |
+| **Sub-Org 3A (SecOps/SOC)** | `org: ocio` | `sub_org: cso` | **Cyber & Sticky Operations** | Multi-Cloud → **Cortex XSIAM** | Global Cortex XSIAM / Cortex Cloud administrators, Prisma bridging evaluators, and SOC analysts | *"Peeling Back Every Layer."* |
+| **Sub-Org 3B (Cloud Foundation)** | `org: ocio` | `sub_org: plt` | **Cloud Platform Foundation** | Multi-Cloud IaC & IdP | Manages Terraform state, AWS/GCP/Azure onboarding connectors, and Entra ID federation | *"Zero Trust, Double-Sided Tape."* |
+
+### 1.2 Canonical Directory Test Personas (Simulated Agency Accounts)
+
+*Note: In a shared multi-operator Entra ID lab tenant, simulated UPNs may optionally include the deployer slug (`{persona}.{lab_owner}@dcdti.gov.example`) and carry `DCDTI_Gov.identity_class = "simulated-persona"`, distinguishing them from real human lab operators (`real-lab-operator`).*
+
+| Display Name | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Alex Mercer** | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
+| **Samira Patel** | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD DAST gates and compares Prisma/Cortex AppSec PR findings |
+| **Milton Waddams** | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
+| **Dana Scully-Tape** | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
+| **Marcus Vance** | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
+| **Elena Rostova** | `e.rostova@...` | `ocio` | `cso` | AWS / GCP / Azure | Lead XSIAM SOC Analyst (`grp-dcdti-ocio-cso-shared-secops`) | Unscoped multi-cloud SOC responder across AWS, GCP, and Azure telemetry |
+
+---
+
+## 2. Multi-Cloud / SIEM / CSPM Tagging Specification
+
+### 2.1 Mandatory Primary Taxonomy Keys (The Core Five)
+
+Every taggable AWS, GCP, and Azure resource, Kubernetes namespace/pod, seeded object-storage artifact, and normalized SIEM event carries these five primary keys:
+
+| Tag / Label Key | Validation Regex | Allowed / Example Values | Multi-Cloud Governance, Normalization & Inheritance Rule |
+| :--- | :--- | :--- | :--- |
+| **`org`** | `^(bgi\|bpi\|ocio)$` | `bgi`, `bpi`, `ocio` | Identifies the owning Bureau or Executive Office across AWS Tags, GCP Labels, and Azure ARM Tags. |
+| **`sub_org`** | `^(cpe\|rpo\|oao\|sle\|fdo\|cso\|plt)$` | `cpe`, `rpo`, `oao`, `sle`, `fdo`, `cso`, `plt` | Identifies the operating engineering, business, or oversight unit. |
+| **`env`** | `^(dev\|stage\|prod)$` | `dev`, `stage`, `prod` | Workload lifecycle stage. Shared multi-tenant foundation resources (shared VPC/VNet, EKS/GKE/AKS cluster, registries) inherit `prod` to reflect highest hosted blast radius. |
+| **`criticality`** | `^(low\|medium\|high)$` | `low`, `medium`, `high` | Deterministic risk weight bound 1:1 to `env` (`dev` → `low`, `stage` → `medium`, `prod` → `high`; shared foundation → `high`). |
+| **`lab_owner`** | `^[a-z][a-z0-9-]{0,18}[a-z0-9]$` | `jane-doe`, `bsmith`, `ci-nightly` | **Normalized slug of the real human engineer (or CI runner) that deployed the stack.** Lowercase alphanumeric + hyphens only (satisfies GCP label rules, K8s labels, and RFC-1123 hostnames). |
+
+### 2.2 Secondary Operational & Bridging Keys
+
+| Tag / Label Key | Allowed / Canonical Values | Where Applied | Operational Purpose |
+| :--- | :--- | :--- | :--- |
+| **`lab_owner_email`** | Standard email (`jane.doe@company.com`) | AWS Tags & Azure RG Tags *(omitted on GCP/K8s due to `@` character restrictions)* | Routable contact for FinOps billing alerts and idle-lab reaper notifications. |
+| **`lab_ttl_date`** | `^\d{4}-\d{2}-\d{2}$` (`2026-12-27`) | AWS Account/Resource Tags, GCP Labels, Azure RGs | Target expiration date for automated multi-cloud cleanup scripts. |
+| **`app`** | `bgi-citizen-portal`, `bpi-adhesive-ledger`, `xsiam-telemetry` | AWS/GCP/Azure resources, K8s `app.kubernetes.io/name`, OCI labels | Links source repo, container image, running K8s workload, and data stores into one application entity. |
+| **`data_class`** | `public`, `internal`, `citizen-pii-synthetic`, `audit-telemetry` | S3 Buckets, GCS Buckets, Azure Storage Accounts | Compares declared tag intent (`data_class`) against actual DSPM content classification findings. |
+| **`sec_plane`** | `cortex-native`, `prisma-bridge-eval` | Optional resource/connector scoping tag | Marks specific workloads included in scoped **Prisma Cloud → Cortex Cloud** parity/migration tests. |
+| **`managed_by`** | `terraform`, `kustomize`, `manual-rogue` | AWS, GCP, Azure & K8s manifests | Highlights out-of-band console drift (`manual-rogue`) during CSPM governance demos. |
+
+### 2.3 Cross-Cloud & Security Platform Representation Matrix
+
+| Control / Telemetry Plane | Native Mechanism | Key Syntax | Example (`dev` Workload by `jane-doe`) | Enforcement / Propagation Method |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. CLI / CI-CD Entrypoint** | `Makefile` / Pipeline Env | `LAB_OWNER`, `TF_VAR_lab_owner` | `LAB_OWNER=jane-doe` | Auto-derived from `az account show`, `aws sts`, `gcloud config`, or `git config user.email` |
+| **2. Microsoft Azure (ARM)** | Resource & RG `tags` map | `org`, `sub_org`, `env`, `criticality`, `lab_owner` | `org="bgi"`, `sub_org="cpe"`, `env="dev"`, `criticality="low"`, `lab_owner="jane-doe"` | Terraform `default_tags` / `local.env_tags` + Azure Policy `audit-tag-*` (`enforce = false`) |
+| **3. Amazon Web Services** | Provider `default_tags` & S3 Tags | `org`, `sub_org`, `env`, `criticality`, `lab_owner` | `org="bpi"`, `sub_org="sle"`, `env="dev"`, `criticality="low"`, `lab_owner="jane-doe"` | AWS Terraform `default_tags` + AWS Config `required-tags` rule (audit mode) |
+| **4. Google Cloud (GCP)** | Resource `labels` map | `org`, `sub_org`, `env`, `criticality`, `lab_owner` | `org="bpi"`, `sub_org="sle"`, `env="dev"`, `criticality="low"`, `lab_owner="jane-doe"` | GCP Terraform `labels` (strictly lowercase/hyphenated slug passes GCP validation) |
+| **5. OCI Container Images** | Dockerfile `LABEL` (`--build-arg`) | `org`, `sub_org`, `app`, `lab_owner` | `LABEL org="bgi" sub_org="cpe" app="bgi-citizen-portal" lab_owner="jane-doe"` | Baked at `docker build` (`env`/`criticality` stamped at K8s deploy time) |
+| **6. Kubernetes (AKS/EKS/GKE)** | Namespace & Pod `metadata.labels` | `org`, `sub_org`, `env`, `criticality`, `lab_owner` | `org: bgi`, `sub_org: cpe`, `env: dev`, `criticality: low`, `lab_owner: jane-doe` | Kustomize `labels` transformer + ephemeral deploy-time `kustomize edit set label` for `lab_owner` |
+| **7. In-Container Process Env** | Kubernetes Downward API `env` | `ORG`, `SUB_ORG`, `ENV`, `CRITICALITY`, `LAB_OWNER` | `ORG=bgi`, `SUB_ORG=cpe`, `ENV=dev`, `CRITICALITY=low`, `LAB_OWNER=jane-doe` | `valueFrom.fieldRef.fieldPath: metadata.labels['...']` in base Deployment spec |
+| **8. Cortex Cloud & Prisma Cloud** | Asset Tags / Account & Asset Groups | `ag-{lab_owner}-{org}-{sub_org}-{env}-{crit}` | Dynamic filter `tags.lab_owner = jane-doe` | Parallel read-only cloud onboarding supports side-by-side Prisma → Cortex parity checks |
+| **9. Cortex XSIAM App & Cloud Logs** | Fluent Bit JSON keys + Lookup Dataset | `lab_owner`, `org`, `sub_org`, `env`, `criticality` | Top-level JSON columns & `bgi_taxonomy_lookup` composite key join | Preserves native Marketplace XDM rules for AWS CloudTrail, GCP Audit, and Azure Event Hub logs |
+
+---
+
+## 3. Active Directory & Microsoft Entra ID Metadata Mapping
+
+Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) across Azure RBAC, AWS IAM Identity Center (SAML/SCIM), and GCP Workforce Identity Federation.
+
+| Governance Dimension | Hybrid AD LDAP Attribute | Microsoft Entra ID Property | Entra Custom Security Attribute (`DCDTI_Gov`) | Federated OIDC / SAML Claim | Example (`a.mercer` vs. Real Operator) | Multi-Cloud Security Consumer |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Parent Agency** | `company` | `companyName` | `DCDTI_Gov.agency` | `agency` | `dcdti` | Tenant-wide directory scoping across Azure, AWS, and GCP |
+| **Org (`org`)** | `department` | `department` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `bgi` | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
+| **Sub-Org (`sub_org`)** | `division` | `employeeOrgData.division` | `DCDTI_Gov.sub_org` | `sub_org` / `aws:PrincipalTag/sub_org` | `cpe` | Attributes git commits, CLI actions, and K8s RBAC events to sub-org |
+| **Authorized Env Scope** | `extensionAttribute1` | `onPremisesExtensionAttributes.extensionAttribute1` | `DCDTI_Gov.env_scope` | `env_scope` | `["dev","stage"]` | Cloud ABAC storage conditions matching resource `env` tag |
+| **Max Criticality Clearance** | `extensionAttribute2` | `onPremisesExtensionAttributes.extensionAttribute2` | `DCDTI_Gov.max_criticality` | `criticality_max` | `medium` *(JIT to `high`)* | Gates PIM elevation and weights identity blast-radius scoring |
+| **Deploying Lab Owner** | `extensionAttribute3` | `onPremisesExtensionAttributes.extensionAttribute3` | `DCDTI_Gov.lab_owner` | `lab_owner` | `jane-doe` | Binds simulated personas and real deployers to presenter's XSIAM slice |
+| **Identity Class** | `employeeType` | `employeeType` | `DCDTI_Gov.identity_class` | `id_class` | `simulated-persona` \| `real-lab-operator` \| `workload-mi` | Separates presenter admin actions from demo persona traffic in UEBA |
+
+---
+
+## 4. Standardized Identity & Group Naming Convention
+
+### 4.1 Positional Naming Syntax
+
+* **Standard Entra / AD Security Groups:** `grp-dcdti-[{lab_owner}-]{org}-{sub_org}-{dev|stage|prod|shared}-{role}`
+* **PIM-Eligible Privileged Groups:** `pim-dcdti-[{lab_owner}-]{org}-{sub_org}-{prod|shared}-{role}`
+* **Cloud Workload Identities (Azure MI / AWS IAM Role / GCP SA):** `id-dcdti-{lab_owner}-{org}-{sub_org}-{dev|stage|prod|shared}-{purpose}`
+* **Kubernetes ServiceAccounts (in-namespace):** `sa-{app}-{purpose}`
+* **Cortex XSIAM / Cortex Cloud Per-Tier Asset Groups:** `ag-{lab_owner}-{org}-{sub_org}-{dev|stage|prod}-{low|medium|high}`
+* **Cortex XSIAM / Prisma Cloud Presenter Roll-Up Scope:** `ag-owner-{lab_owner}` *(dynamic filter: `tag = lab_owner:{lab_owner}`)*
+
+### 4.2 Master Group & Workload Identity Registry
+
+| Base Identity / Group Pattern *(insert `{lab_owner}` per §4.1)* | Type | `org` / `sub_org` | Cloud / Env Scope | Cloud IAM / RBAC Assignment | Kubernetes RBAC | Cortex XSIAM / Cortex Cloud / Prisma Scope |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`grp-dcdti-bgi-cpe-dev-engineer`** | Security Group | `bgi` / `cpe` | Azure (`dev`) | `Reader` on RG; `Storage Blob Data Contributor` on `stbgicpedev*`; `AcrPush` | `edit` on `bgi-citizen-portal-dev` | Scoped Viewer (`ag-*-bgi-cpe-dev-low`) |
+| **`grp-dcdti-bgi-cpe-stage-qa`** | Security Group | `bgi` / `cpe` | Azure (`stage`) | `Reader` on RG; `Storage Blob Data Reader` on `stbgicpestage*` | `view` on `bgi-citizen-portal-stage` | Scoped Viewer (`ag-*-bgi-cpe-stage-medium`) |
+| **`pim-dcdti-bgi-cpe-prod-sre`** | PIM Group | `bgi` / `cpe` | Azure (`prod`) | JIT `Storage Blob Data Reader` on `stbgicpeprod*` + AKS Cluster User | JIT `admin` on `bgi-citizen-portal-prod` | Scoped Responder (`ag-*-bgi-cpe-prod-high`) |
+| **`grp-dcdti-bgi-cpe-shared-platform`** | Security Group | `bgi` / `cpe` | Azure (`shared`) | `Contributor` on `rg-dcdti-{lab_owner}-bgi-cpe-*` | `cluster-admin` (bootstrap) | AppSec & Posture Lead (`org: bgi` / `sub_org: cpe`) |
+| **`grp-dcdti-bgi-rpo-prod-clerk`** | Security Group | `bgi` / `rpo` | Azure (`prod`) | `Storage Blob Data Reader` on `stbgicpeprod*` (`filings/` ABAC) | None (Portal app user) | Monitored Business Persona (UEBA) |
+| **`grp-dcdti-bgi-oao-shared-auditor`** | Security Group | `bgi` / `oao` | Azure (`shared`) | `Security Reader` across `org: bgi` Azure RGs | Read-only `view` on `bgi-*` | Read-Only Compliance Auditor (`ag-*-bgi-*`) |
+| **`grp-dcdti-bpi-sle-dev-engineer`** | Security Group | `bpi` / `sle` | AWS / GCP (`dev`) | AWS `PowerUserAccess` (scoped to `bpi-dev`) / GCP `roles/container.developer` | `edit` on `bpi-adhesive-ledger-dev` | Scoped Viewer (`ag-*-bpi-sle-dev-low`) |
+| **`pim-dcdti-bpi-sle-prod-sre`** | PIM Group | `bpi` / `sle` | AWS / GCP (`prod`) | JIT AWS SSO `bpi-prod-sre` Permission Set / GCP `roles/viewer` + JIT admin | JIT `admin` on `bpi-adhesive-ledger-prod` | Scoped Responder (`ag-*-bpi-sle-prod-high`) |
+| **`grp-dcdti-ocio-cso-shared-secops`** | Security Group | `ocio` / `cso` | Multi-Cloud | Azure `Security Reader`, AWS `SecurityAudit`, GCP `roles/iam.securityReviewer` | Cluster-wide `view` across clouds | Global XSIAM / Cortex Cloud / Prisma Bridging Admin |
+| **`id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc`** | Managed Identity | `bgi` / `cpe` | Azure (`shared`) | `AcrPush`, AKS deploy, Terraform state contributor on owner RG | OIDC deploy binding | CI/CD Scanner API Identity |
+| **`id-dcdti-{lab_owner}-bgi-cpe-dev-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`dev`) | Over-scoped `Storage Blob Data Contributor` on `stbgicpedev*` *(CNAPP attack path)* | Bound to `sa-bgi-citizen-portal-app` (`dev`) | Monitored Non-Human Workload Identity |
+| **`id-dcdti-{lab_owner}-bgi-cpe-prod-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`prod`) | Least-privilege / zero direct Blob write access | Bound to `sa-bgi-citizen-portal-app` (`prod`) | Hardened Non-Human Workload Baseline |
+| **`id-dcdti-{lab_owner}-ocio-cso-shared-xsiam-eh`** | Managed Identity | `ocio` / `cso` | Azure (`shared`) | `Azure Event Hubs Data Receiver` on `evh-xsiam-cloud-logs` | None | Cortex XSIAM Event Hub Ingestion Identity |
+
+---
+
+## 5. Multi-Cloud Application Portfolio Mapping
+
+| Portfolio Attribute | Application 1 (Azure Flagship Deep-Dive) | Application 2 (AWS / GCP Multi-Cloud Companion) |
+| :--- | :--- | :--- |
+| **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** |
+| **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API |
+| **Owning `org` / `sub_org`** | `org: bgi` / `sub_org: cpe` | `org: bpi` / `sub_org: sle` |
+| **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) |
+| **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API |
+| **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** |
+| **Kubernetes Namespaces** | `bgi-citizen-portal-dev`, `bgi-citizen-portal-stage`, `bgi-citizen-portal-prod` (on AKS) | `bpi-adhesive-ledger-dev`, `bpi-adhesive-ledger-stage`, `bpi-adhesive-ledger-prod` (on EKS / GKE) |
+| **DSPM Data Stores** | Per-env Azure Blob Storage (`stbgicpe{env}{suffix}` / `bgi-citizen-filings`) | Per-env AWS S3 (`dcdti-{lab_owner}-bpi-sle-{env}`) & GCP GCS buckets with synthetic vendor ACH/EIN fixtures |
+| **XSIAM Raw Log Dataset** | `bgi_citizen_portal_raw` (`vendor="bgi"`, `product="citizen_portal"`) | `bpi_adhesive_ledger_raw` (`vendor="bpi"`, `product="adhesive_ledger"`) |
+| **Prisma → Cortex Bridging Use Case** | Compare Azure CSPM rules, AKS Defender vs. Cortex XDR K8s Agent, and Node/Angular AppSec PR scanning | Compare multi-cloud AWS/GCP IAM effective-permissions, API security discovery, and S3/GCS DSPM parity |
+
+---
+
+## 6. Detailed Engineering & Resource Mapping: `bgi-citizen-portal` (`org:bgi` / `sub_org:cpe` on Azure)
+
+### 6.1 Source Repository, Build & CI/CD Promotion Coordinates
+
+| Engineering Artifact | Canonical Value / Path | Notes & Multi-Operator Operational Convention |
+| :--- | :--- | :--- |
+| **Monorepo Slug** | `dcdti-bgi-citizen-portal` | Houses upstream submodule, BGI overlay, Azure Terraform IaC, Kustomize overlays, and DSPM/XSIAM scripts |
+| **Upstream Submodule Path** | `upstream/juice-shop` | Tracks `https://github.com/juice-shop/juice-shop.git` (`master` or pinned `v20.5.x` tag); zero local file edits |
+| **Branding Config Overlay** | `overlays/bgi-portal/config/bgi-portal.yml` | Copied to `/juice-shop/config/bgi-portal.yml`; activated at runtime via `NODE_ENV=bgi-portal` |
+| **Static Graphic Overlays** | `overlays/bgi-portal/assets/{bgi-seal.png, bgi-favicon.ico}` | Baked into `/juice-shop/frontend/dist/frontend/assets/public/...` at build time |
+| **Container Build Definition** | `Dockerfile.bgi` | Stage 1: `node:24`; Stage 2: `gcr.io/distroless/nodejs24-debian13` (`USER 65532`, `--build-arg LAB_OWNER`) |
+| **ACR Image Coordinate** | `acrdcdtibgi{suffix}.azurecr.io/bgi/cpe/bgi-citizen-portal` | Tagged with immutable Git SHA (`sha-{short_sha}`) and promoted across Kustomize overlays |
+| **SBOM Output Path** | `dist/sbom/bgi-citizen-portal-cyclonedx.json` | CycloneDX JSON generated during CI build for Cortex Cloud / Prisma Cloud SCA ingestion |
+| **Pipeline Auth Identity** | `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Microsoft Entra Workload ID Federation (OIDC) with zero static client secrets |
+
+### 6.2 Multi-Operator Azure & Kubernetes Resource Inventory (`shared`, `dev`, `stage`, `prod`)
+
+| Tier | Component Type | Canonical Multi-Operator Name Pattern | Applied Core Five Tags (`org` / `sub_org` / `env` / `criticality` / `lab_owner`) | Purpose & Configuration Record |
+| :--- | :--- | :--- | :--- | :--- |
+| **Shared** | Application Resource Group | `rg-dcdti-{lab_owner}-bgi-cpe-{region}` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | Logical ARM container per deployer (carries `lab_owner_email` & `lab_ttl_date`) |
+| **Shared** | Virtual Network & AKS Subnet | `vnet-dcdti-{lab_owner}-bgi-cpe` (`10.42.0.0/16`) / `snet-aks-workloads` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | Hosts AKS Azure CNI + Cilium pod/node networking |
+| **Shared** | Container Registry (ACR) | `acrdcdtibgi{suffix}` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `Standard` SKU (`17` chars); `admin_enabled` toggled by `var.enable_cspm_misconfigs` |
+| **Shared** | AKS Cluster & Node Pool | `aks-dcdti-{lab_owner}-bgi` (DNS: `bgi-{lab_owner}`) / `systempool` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | OIDC Issuer + Workload Identity; Azure CNI + Cilium; VMSS `tags` & `node_labels` synced |
+| **Shared** | Event Hub Namespace & Hub | `evhns-dcdti-{lab_owner}-xsiam-{suffix}` / `evh-xsiam-cloud-logs` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `4` partitions, consumer group `cg-cortex-xsiam`; receives AKS audit and Blob data-plane logs |
+| **Shared** | Azure Policy Assignments | `audit-tag-{org\|sub_org\|env\|criticality\|lab_owner}` | N/A (RG Policy Assignment) | Audits all 5 required tags on `rg-dcdti-{lab_owner}-bgi-cpe-{region}` (`enforce = false`) |
+| **Shared** | Logging K8s Namespace | `xsiam-logging` (`DaemonSet/fluent-bit-xsiam`) | `ocio` / `cso` / `prod` / `high` / `{lab_owner}` | Tails `*bgi-citizen-portal*.log`, lifts all 5 pod labels, posts `json_lines` to XSIAM HTTP Collector |
+| **Dev** | AKS Namespace & Workload | `bgi-citizen-portal-dev` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` | Public LoadBalancer + over-scoped Workload Identity / Secret for CNAPP toxic-combo attack path |
+| **Dev** | Azure Storage Account & Blob | `stbgicpedev{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` | `allow_nested_items_to_be_public = true` when misconfigs enabled; seeded with 15-row DSPM fixtures |
+| **Stage** | AKS Namespace & Workload | `bgi-citizen-portal-stage` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `stage` / `medium` / `{lab_owner}` | Internal `ClusterIP` target for automated CI/CD DAST and API scans |
+| **Stage** | Azure Storage Account & Blob | `stbgicpestage{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `stage` / `medium` / `{lab_owner}` | `allow_nested_items_to_be_public = false`; seeded with 75-row DSPM fixtures |
+| **Prod** | AKS Namespace & Workload | `bgi-citizen-portal-prod` (`deploy/bgi-citizen-portal`, 2 replicas) | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | Hardened pod securityContext + Cilium `NetworkPolicy` restricting egress & East-West traffic |
+| **Prod** | Azure Storage Account & Blob | `stbgicpeprod{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `allow_nested_items_to_be_public = false`; seeded with 250-row DSPM fixtures |
+
+### 6.3 Environment Security Posture Gradient (`dev` vs. `stage` vs. `prod`)
+
+| Security Control Dimension | `bgi-citizen-portal-dev` (`low`) | `bgi-citizen-portal-stage` (`medium`) | `bgi-citizen-portal-prod` (`high`) |
+| :--- | :--- | :--- | :--- |
+| **Replica Count** | `1` | `1` | `2` (High Availability) |
+| **Pod `runAsNonRoot` / `runAsUser`** | Unset in K8s spec *(triggers K8s CSPM finding)* | `runAsNonRoot: true`, `runAsUser: 65532` | `runAsNonRoot: true`, `runAsUser: 65532` |
+| **Root Filesystem (`readOnlyRootFilesystem`)** | `false` (writable container layer) | `true` (`emptyDir` for `/juice-shop/logs` & `data`) | `true` (`emptyDir` for `/juice-shop/logs` & `data`) |
+| **Capabilities & Privilege Escalation** | Default runtime capabilities | `allowPrivilegeEscalation: false`, `drop: ["ALL"]` | `allowPrivilegeEscalation: false`, `drop: ["ALL"]` |
+| **Cilium `NetworkPolicy`** | None (unrestricted Pod egress & East-West traffic) | Default-deny East-West; permits DAST scanner ingress | Strict ingress + restricted egress (DNS/HTTPS only) |
+| **Cloud Storage Credential Exposure** | Over-scoped Workload Identity + mounted K8s `Secret` (`stbgicpedev*`) | Scoped Workload Identity (`stbgicpestage*` read-only) | Least-privilege Workload Identity; zero static secrets |
+| **Storage Public Blob Setting** | `allow_nested_items_to_be_public = true` *(toggleable)* | `false` | `false` |
+
+### 6.4 Telemetry, Lookup Schema & DSPM Fixture Reference Matrix (`bgi-citizen-portal`)
+
+| Artifact / Telemetry Stream | Exact Path, Pattern, or Source | Volume per Env | Ingestion Pipeline | Cortex XSIAM / Cortex Cloud Target | Multi-Operator Taxonomy Join / Field Location |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **DSPM CSV / JSON / SQLite Fixtures** | `filings/*.csv`, `exports/*.json`, `backups/*.sqlite` | `15` / `75` / `250` rows | Cloud DSPM Scanner | Cortex Cloud (and scoped Prisma Cloud DSPM) | Storage Account ARM `tags` + Blob Index `tags` (`org`, `sub_org`, `env`, `criticality`, `lab_owner`) |
+| **DSPM Clean Control File** | `public-forms/omb-form-00-duct-blank-instructions.txt` | `1` file (zero PII) | Cloud DSPM Scanner | False-positive verification baseline | Storage Account ARM `tags` + Blob Index `tags` |
+| **Portal Container Logs** | `/var/log/containers/*bgi-citizen-portal*.log` | Real-time | Fluent Bit → HTTPS `/logs/v1/event` | **`bgi_citizen_portal_raw`** (custom XDM rule) | Top-level JSON fields: `lab_owner`, `org`, `sub_org`, `env`, `criticality` |
+| **AKS Kubernetes Audit Logs** | `kube-audit-admin`, `guard` | Real-time | Diagnostic Setting → Event Hub | **`msft_azure_aks_raw`** (native XDM rule) | XQL `join` on `aks-dcdti-{lab_owner}-bgi/{k8s_ns}` → `bgi_taxonomy_lookup.resource_key` |
+| **Blob Data-Plane Access Logs** | `StorageRead`, `StorageWrite`, `StorageDelete` | Real-time | Diagnostic Setting → Event Hub | Azure Storage raw / Cloud Audit | XQL `join` on `stbgicpe{env}{suffix}` → `bgi_taxonomy_lookup.resource_key` |
