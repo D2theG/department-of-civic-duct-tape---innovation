@@ -85,10 +85,17 @@ IMAGE_LOCAL     := bgi-citizen-portal:$(IMAGE_TAG)
 IMAGE_REPO_PATH := bgi/cpe/bgi-citizen-portal
 
 .PHONY: submodule image-build image-push sbom placeholders
-submodule: ## Fetch the pinned upstream Juice Shop submodule
-	git submodule update --init --depth 1 upstream/juice-shop
+UPSTREAM_REPO ?= https://github.com/juice-shop/juice-shop.git
+UPSTREAM_TAG  ?= v20.5.0
 
-image-build: submodule ## Build the portal image (UPSTREAM_SOURCE=source|image)
+# Submodule in the GitHub monorepo; a pinned shallow clone where the repo has
+# no .gitmodules (the GitLab project).
+submodule: ## Fetch the pinned upstream Juice Shop source
+	@if [[ -f upstream/juice-shop/package.json ]]; then echo "upstream/juice-shop present"; \
+	elif git submodule status upstream/juice-shop >/dev/null 2>&1; then git submodule update --init --depth 1 upstream/juice-shop; \
+	else git clone -q --depth 1 --branch $(UPSTREAM_TAG) $(UPSTREAM_REPO) upstream/juice-shop; fi
+
+image-build: $(if $(filter source,$(UPSTREAM_SOURCE)),submodule) ## Build the portal image (UPSTREAM_SOURCE=source|image)
 	docker buildx build -f Dockerfile.bgi \
 	  --build-arg UPSTREAM_SOURCE=$(UPSTREAM_SOURCE) \
 	  --build-arg LAB_OWNER=$(LAB_OWNER) \
@@ -98,13 +105,14 @@ image-build: submodule ## Build the portal image (UPSTREAM_SOURCE=source|image)
 	  -t $(IMAGE_LOCAL) --load .
 
 image-push: ## Push the built image to the lab ACR and print the IMAGE= to deploy
-	@ACR=$$($(call tf_out,acr_login_server)); \
+	@ACR=$${ACR_LOGIN_SERVER:-$$($(call tf_out,acr_login_server))}; \
 	az acr login --name "$${ACR%%.*}"; \
 	docker tag $(IMAGE_LOCAL) $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
 	docker push $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
+	mkdir -p $(BUILD_DIR); echo "IMAGE=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG)" > $(BUILD_DIR)/image.env; \
 	echo "deploy with: make k8s-deploy-all IMAGE=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG)"
 
-sbom: submodule ## Export the CycloneDX SBOM to dist/sbom/
+sbom: $(if $(filter source,$(UPSTREAM_SOURCE)),submodule) ## Export the CycloneDX SBOM to dist/sbom/
 	docker buildx build -f Dockerfile.bgi --build-arg UPSTREAM_SOURCE=$(UPSTREAM_SOURCE) \
 	  --target sbom --output type=local,dest=dist/sbom .
 

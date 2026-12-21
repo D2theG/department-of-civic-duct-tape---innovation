@@ -9,3 +9,6 @@ infra/terraform/.terraform.tfstate.lock.info
 dist/
 __pycache__/
 *.pyc
+
+# GitLab CI writes this to select its HTTP state backend
+infra/terraform/backend_override.tf

@@ -133,14 +133,14 @@ terraform -chdir=infra/terraform output -json taxonomy_lookup                  #
 
 ## Not in this cut (next phases)
 
-1. ~~Submodule, overlay, `Dockerfile.bgi`, SBOM~~ (done). Remaining: the designer's final assets.
+1. ~~Submodule, overlay, `Dockerfile.bgi`, SBOM~~ (done). ~~Brand kit~~ (done: `design/brand/`, `bgi-theme.css`).
 2. ~~DSPM fixture seeder~~ (done: `dspm/seed_fixtures.py`, `make dspm-preview` / `make dspm-seed`; part of `make up`).
 3. `xsiam-logging` namespace + Fluent Bit DaemonSet → XSIAM HTTP collector.
 4. Cortex XDR/XSIAM Kubernetes agent DaemonSet.
-5. CI pipeline (GitHub Actions first) using the OIDC identity, plus warn/block gates.
+5. ~~CI pipeline~~ (done for GitLab: `.gitlab-ci.yml`, `docs/gitlab-cicd.md`). Remaining: Cortex Cloud AppSec scan jobs with warn/block gates.
 6. Entra groups and personas (§1.2, §4.2) and their role assignments. These belong to ocio/plt.
 7. Cilium FQDN egress policy for prod; ingress controller for prod.
-8. Juice Shop overlay: `overlays/bgi-portal/config/bgi-portal.yml` exists. Still to do: the BGI image assets, `bgi-theme.css` from the designer's palette, and copying the CUI-marked leaked memo (`overlays/bgi-portal/ftp/`) into the image and dev storage (see `docs/dspm-cui-fixture.md`).
+8. ~~Juice Shop overlay, BGI assets, theme, CUI memo in `/ftp` and dev storage~~ (done).
 
 ## Verify on first deploy
 

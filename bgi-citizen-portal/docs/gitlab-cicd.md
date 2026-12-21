@@ -1,0 +1,84 @@
+# GitLab CI/CD (gitlab.com Free)
+
+Project: `dcdti-bgi-citizen-portal-engineering/bgi-citizen-portal` (private).
+Pipeline: [`.gitlab-ci.yml`](../.gitlab-ci.yml). Every job calls the same `make`
+targets you run locally, so the pipeline and a laptop deploy stay identical.
+
+## Flow
+
+| Trigger | Jobs |
+|---|---|
+| Merge request | `validate`: `terraform fmt`/`validate`, Kustomize render of all three overlays, shell syntax. No cloud access. |
+| Push to `main` | `validate` → `plan` → **`apply` (manual)** → `image` + `dspm-seed` → `deploy` |
+| Manual on `main` | `destroy`: namespaces, then `terraform destroy` |
+
+Every Azure job is skipped until the CI/CD variables below exist, so pushes made
+before the bootstrap cost only the `validate` job.
+
+## Identities (keyless)
+
+Each Azure job requests a GitLab OIDC token (`id_tokens`, audience
+`api://AzureADTokenExchange`) and exchanges it for an Entra token. No client
+secret is stored anywhere. Both identities trust only
+`project_path:dcdti-bgi-citizen-portal-engineering/bgi-citizen-portal:ref_type:branch:ref:main`.
+
+| Identity | Created by | Roles | Jobs |
+|---|---|---|---|
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-iac-oidc` | `scripts/bootstrap-gitlab-oidc.sh` (once) | Contributor + User Access Administrator on the subscription; through `grant_deployer_roles`, also AKS RBAC Cluster Admin | `plan`, `apply`, `deploy`, `destroy` |
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + Blob Index Tag Writer on the three DSPM accounts | `image`, `dspm-seed` |
+
+The IaC identity is broad by design: it creates role assignments and the custom
+tag-writer role. That's acceptable in a dedicated lab subscription, and it's a
+good CIEM finding to show.
+
+## State
+
+GitLab-managed Terraform state (available on Free), one state per operator:
+`bgi-cpe-${LAB_OWNER}`. CI writes `infra/terraform/backend_override.tf`
+(`backend "http" {}`) at runtime, so local runs keep their own backend choice.
+To use the same state from a laptop, see GitLab: *Operate > Terraform states >
+Copy Terraform init command*.
+
+## One-time setup
+
+1. With Owner on the lab subscription:
+
+   ```bash
+   LAB_OWNER=jane-doe scripts/bootstrap-gitlab-oidc.sh
+   ```
+
+2. In GitLab: *Settings > CI/CD > Variables*. Add the values the script printed. All are identifiers, not secrets. Mark them **Protected**:
+
+   | Variable | Value |
+   |---|---|
+   | `ARM_CLIENT_ID` | IaC identity client ID |
+   | `ARM_TENANT_ID` | tenant ID |
+   | `ARM_SUBSCRIPTION_ID` | lab subscription ID |
+   | `LAB_OWNER` | e.g. `jane-doe` |
+   | `LAB_OWNER_EMAIL` | lab contact email (tag) |
+   | `DEV_LB_SOURCE_RANGES` | e.g. `203.0.113.7/32`. Who may reach the dev LoadBalancer. `deploy` is skipped without it. |
+   | `TF_VAR_aks_admin_group_object_ids` | optional, e.g. `["<entra-group-object-id>"]` |
+
+3. Keep `main` protected (the default). Anyone who can push to `main` can act
+   as both identities.
+4. Run a pipeline on `main` (*Build > Pipelines > Run pipeline*), review the
+   `plan` log, then press play on `apply`.
+
+## Notes
+
+- **Compute minutes.** Free includes 400 per month on shared runners. A full
+  `main` run on the fast image path (`UPSTREAM_SOURCE=image`) is roughly 15–25
+  minutes, mostly AKS creation on first apply and rollouts. Setting
+  `UPSTREAM_SOURCE=source` rebuilds Juice Shop and adds about 5 minutes. A project
+  runner on your own machine is unlimited.
+- **API server allowlist.** Shared runners have no fixed IPs. If you set
+  `api_server_authorized_ip_ranges`, `deploy` can't reach the cluster unless
+  you use your own runner.
+- **The XSIAM Event Hub connection string** never leaves Terraform state, which
+  is encrypted at rest by GitLab. Read it locally with
+  `terraform output -raw xsiam_eventhub_connection_string` and paste it into
+  the XSIAM collector.
+- **Upstream source.** The GitLab project has no submodule. `make submodule`
+  shallow-clones `juice-shop` at `v20.5.0` when a source build needs it.
+- **Next:** Cortex Cloud AppSec scan jobs (SAST, SCA, IaC, secrets, image) on
+  merge requests, with warn/block modes (DCDTI-STD-001 §4.4).

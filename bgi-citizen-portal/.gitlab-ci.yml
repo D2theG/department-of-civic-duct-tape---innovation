@@ -1,0 +1,193 @@
+# =============================================================================
+# BGI Citizen Portal (org:bgi / sub_org:cpe) - GitLab CI/CD (gitlab.com Free)
+#
+#   merge requests : validate only (no cloud access)
+#   main           : validate -> plan -> apply (manual) -> image + DSPM seed -> deploy
+#
+# Azure access is keyless: each job exchanges its GitLab OIDC token
+# (id_tokens) for an Entra token through a federated credential that trusts
+# only this project's default branch. Setup: docs/gitlab-cicd.md.
+#
+# Every Azure job is skipped until ARM_CLIENT_ID, ARM_TENANT_ID,
+# ARM_SUBSCRIPTION_ID and LAB_OWNER are set as CI/CD variables, so pushes
+# before the bootstrap cost one validate job and nothing else.
+# =============================================================================
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [validate, plan, apply, build, deploy, teardown]
+
+variables:
+  TF_VERSION: "1.17.3"
+  TF_DIR: infra/terraform
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # GitLab-managed Terraform state, one state per lab_owner
+  TF_STATE_NAME: bgi-cpe-${LAB_OWNER}
+  TF_HTTP_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/${TF_STATE_NAME}
+  TF_HTTP_LOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_UNLOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_LOCK_METHOD: POST
+  TF_HTTP_UNLOCK_METHOD: DELETE
+  TF_HTTP_USERNAME: gitlab-ci-token
+  TF_HTTP_PASSWORD: ${CI_JOB_TOKEN}
+  TF_HTTP_RETRY_WAIT_MIN: "5"
+  TF_VAR_subscription_id: ${ARM_SUBSCRIPTION_ID}
+  # Trust for the Terraform-managed pipeline identity (id-...-shared-cicd-oidc)
+  TF_VAR_cicd_federated_credentials: >-
+    [{"name":"gitlab-${CI_DEFAULT_BRANCH}","issuer":"https://gitlab.com",
+    "subject":"project_path:${CI_PROJECT_PATH}:ref_type:branch:ref:${CI_DEFAULT_BRANCH}"}]
+  # Fast path: reuse the published upstream image (UPSTREAM_SOURCE=source for a full rebuild)
+  UPSTREAM_SOURCE: image
+
+default:
+  image: mcr.microsoft.com/azure-cli:2.94.1
+  interruptible: false
+
+.azure:
+  id_tokens:
+    AZURE_ID_TOKEN:
+      aud: api://AzureADTokenExchange
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+
+.tf-init: &tf-init
+  - printf 'terraform {\n  backend "http" {}\n}\n' > "$TF_DIR/backend_override.tf"
+  - terraform -chdir="$TF_DIR" init -input=false
+
+# --- validate ------------------------------------------------------------------
+
+validate:
+  stage: validate
+  interruptible: true
+  script:
+    - ci/install-tools.sh kube
+    - terraform -chdir="$TF_DIR" fmt -check -recursive
+    - terraform -chdir="$TF_DIR" init -backend=false -input=false
+    - terraform -chdir="$TF_DIR" validate
+    - for e in dev stage prod; do kubectl kustomize "k8s/overlays/$e" > /dev/null && echo "k8s/overlays/$e renders"; done
+    - bash -n ci/*.sh scripts/*.sh
+
+# --- infrastructure ----------------------------------------------------------------
+
+plan:
+  stage: plan
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-plan
+  artifacts:
+    access: developer
+    expire_in: 1 day
+    paths:
+      - $TF_DIR/tfplan
+      - $TF_DIR/.terraform.lock.hcl
+
+apply:
+  stage: apply
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: [plan]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: false
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-apply
+    - mkdir -p build
+    # Non-secret outputs only; the XSIAM connection string stays in state.
+    - terraform -chdir="$TF_DIR" output -json k8s_env > build/k8s_env.json
+    - |
+      {
+        echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_client_id)"
+        echo "ACR_LOGIN_SERVER=$(terraform -chdir="$TF_DIR" output -raw acr_login_server)"
+      } > build/tf.env
+    - cat build/tf.env
+  artifacts:
+    access: developer
+    expire_in: 7 days
+    paths:
+      - build/k8s_env.json
+      - $TF_DIR/.terraform.lock.hcl
+    reports:
+      dotenv: build/tf.env
+
+# --- build + data (pipeline identity: AcrPush, Blob Data Contributor) --------------
+
+image:
+  stage: build
+  extends: .azure
+  needs: [apply]
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - ci/install-tools.sh docker
+    - source ci/azure-login.sh "$CICD_CLIENT_ID"
+    - until docker info >/dev/null 2>&1; do sleep 2; done
+    - make image-build UPSTREAM_SOURCE="$UPSTREAM_SOURCE"
+    - make image-push
+  artifacts:
+    reports:
+      dotenv: build/image.env
+
+dspm-seed:
+  stage: build
+  extends: .azure
+  image: python:3.12-slim
+  needs: [apply]
+  script:
+    - pip install -q -r dspm/requirements.txt
+    - source ci/azure-login.sh "$CICD_CLIENT_ID"
+    - python3 dspm/seed_fixtures.py --lab-owner "$LAB_OWNER" --k8s-env build/k8s_env.json
+
+# --- deploy (IaC identity: AKS RBAC Cluster Admin) ---------------------------------
+
+deploy:
+  stage: deploy
+  extends: .azure
+  resource_group: aks-${LAB_OWNER}
+  needs: [apply, image]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES
+  environment:
+    name: lab/${LAB_OWNER}
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds
+    - make k8s-deploy-all IMAGE="$IMAGE" DEV_LB_SOURCE_RANGES="$DEV_LB_SOURCE_RANGES"
+    - make dev-url
+
+# --- teardown --------------------------------------------------------------------
+
+destroy:
+  stage: teardown
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: true
+  variables:
+    TF_CLI_ARGS_destroy: -auto-approve
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds || true
+    - make down
