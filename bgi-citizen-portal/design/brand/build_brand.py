@@ -217,12 +217,11 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
                         (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]))
         return pts
 
-    roll_y, roll_r = top - 24, 17               # a tape roll crowns each tower
-    anchor_r = 12                              # and anchors each cable end on the deck
+    anchor_r = 12                              # a tape roll anchors each cable end
     anchors = ((76, deck_t - anchor_r), (324, deck_t - anchor_r))
-    spans = [(anchors[0], (106, 196), (towers[0] - roll_r + 3, roll_y + 6)),
-             ((towers[0] + roll_r - 3, roll_y + 6), (c, 322), (towers[1] - roll_r + 3, roll_y + 6)),
-             ((towers[1] + roll_r - 3, roll_y + 6), (294, 196), anchors[1])]
+    spans = [(anchors[0], (104, 196), (towers[0], top)),
+             ((towers[0], top), (c, 318), (towers[1], top)),
+             ((towers[1], top), (296, 196), anchors[1])]
     cable_d = " ".join(f"M{a[0]},{a[1]} Q{m[0]},{m[1]} {b[0]},{b[1]}" for a, m, b in spans)
     hangers = []
     for sp in spans:
@@ -265,13 +264,7 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
 <path d="{cable_d}" fill="none" stroke="{SILVER_DARK}" stroke-width="8.5" stroke-linecap="round"/>
 <path d="{cable_d}" fill="none" stroke="{SILVER}" stroke-width="5.5" stroke-linecap="round"/>
 <path d="{cable_d}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.4" transform="translate(0 -1.2)"/>
-{"".join(
-    f'<circle cx="{x}" cy="{roll_y}" r="{roll_r}" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2.2"/>'
-    f'<circle cx="{x}" cy="{roll_y}" r="{roll_r * .72:.1f}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.6" '
-    f'stroke-dasharray="14 60" stroke-dashoffset="34"/>'
-    f'<circle cx="{x}" cy="{roll_y}" r="7.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.4"/>'
-    f'<circle cx="{x}" cy="{roll_y}" r="4" fill="{NAVY}"/>'
-    for x in towers)}
+{tape_strip(towers[0], top - 2, 30, 13, 0)}{tape_strip(towers[1], top - 2, 30, 13, 0)}
 {"".join(
     f'<circle cx="{x}" cy="{y}" r="{anchor_r}" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2"/>'
     f'<circle cx="{x}" cy="{y}" r="5.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.2"/>'
