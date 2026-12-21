@@ -26,7 +26,7 @@ echo "===== NSG rules for port 80 in $NODE_RG"
 for nsg in $(az network nsg list -g "$NODE_RG" --query '[].name' -o tsv); do
   echo "-- $nsg"
   az network nsg rule list -g "$NODE_RG" --nsg-name "$nsg" \
-    --query "[].{name:name,prio:priority,access:access,src:join(',',[sourceAddressPrefix || '',join(',',sourceAddressPrefixes)]),dst:join(',',[destinationAddressPrefix || '',join(',',destinationAddressPrefixes)]),port:destinationPortRange}" -o table
+    --query "[].{name:name,prio:priority,access:access,src:join(',',[sourceAddressPrefix || '',join(',',sourceAddressPrefixes)]),port:destinationPortRange || join(',',destinationPortRanges)}" -o table
 done
 
 echo "===== subnet NSG / route table"
@@ -34,4 +34,4 @@ az network vnet subnet list -g "$RG" --vnet-name "$(az network vnet list -g "$RG
   --query '[].{name:name,nsg:networkSecurityGroup.id,rt:routeTable.id}' -o table
 
 echo "===== load balancer frontends"
-az network lb list -g "$NODE_RG" --query '[].{name:name,frontends:length(frontendIpConfigurations),rules:length(loadBalancingRules)}' -o table
+az network lb list -g "$NODE_RG" --query '[].{name:name,frontends:length(frontendIpConfigurations || `[]`),rules:length(loadBalancingRules || `[]`)}' -o table
