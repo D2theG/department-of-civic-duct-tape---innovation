@@ -327,21 +327,26 @@ def stamp(text: str, x: float, y: float, angle: float, size: float, color: str =
             + '</g>')
 
 
-def welcome_banner(seal: str) -> str:
-    """1200×300 welcome-dialog banner: DCDTI as issuing authority."""
+def welcome_banner(bgi: str, dcdti: str) -> str:
+    """1200×300 welcome-dialog banner: the Bureau leads with its own seal;
+    the Department signs off small, as the parent authority."""
     W, H = 1200, 300
     rules = "".join(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#E4DCC8" stroke-width="1"/>'
                     for y in range(28, H, 28))
     body = (f'<rect width="{W}" height="{H}" fill="{PAPER}"/>{rules}'
             f'<rect x="0" y="{H - 14}" width="{W}" height="14" fill="{NAVY}"/>'
             f'<rect x="0" y="{H - 20}" width="{W}" height="6" fill="{AMBER}"/>'
-            + nest(seal, 34, 24, 240)
-            + BOLD.line("DEPARTMENT OF CIVIC DUCT TAPE & INNOVATION", 310, 92, 19, SLATE, track=2.6)
-            + XB.line("Bureau of Good Intentions", 306, 160, 58, NAVY, track=-0.6)
-            + ITAL.line("Holding Modern Governance Together, One Roll at a Time.", 310, 212, 24, SLATE)
+            + nest(bgi, 34, 24, 240)
+            + BOLD.line("OFFICIAL CITIZEN SELF-SERVICE PORTAL", 310, 78, 18, SLATE, track=2.6)
+            + XB.line("Bureau of Good Intentions", 306, 146, 58, NAVY, track=-0.6)
+            + ITAL.line("Meaning Well Since Fiscal Year 1974.", 310, 190, 24, SLATE)
+            + f'<line x1="310" y1="212" x2="820" y2="212" stroke="#D6CCB5" stroke-width="2"/>'
+            + nest(dcdti, 310, 222, 46)
+            + SEMI.line("A bureau of the", 366, 240, 13, SLATE)
+            + BOLD.line("DEPARTMENT OF CIVIC DUCT TAPE & INNOVATION", 366, 260, 12.5, NAVY, track=1.6)
             + tape_strip(1150, 30, 190, 40, 38)
-            + stamp("EST. 11 MONTHS BEFORE HQ", 1000, 238, -7, 19))
-    return svg(W, H, body, "Department of Civic Duct Tape and Innovation: Bureau of Good Intentions")
+            + stamp("EST. 11 MONTHS BEFORE HQ", 1010, 238, -7, 17))
+    return svg(W, H, body, "Bureau of Good Intentions, a bureau of the Department of Civic Duct Tape and Innovation")
 
 
 def end_card(seal: str) -> str:
@@ -449,13 +454,14 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     mark_color = bgi_mark("color")
     seal = dcdti_seal()
+    bgi_full = bgi_seal()
     files = {
         "bgi-mark-color.svg": mark_color,
         "bgi-mark-reversed.svg": bgi_mark("reversed"),
         "bgi-favicon.svg": bgi_favicon(),
-        "bgi-seal-full.svg": bgi_seal(),
+        "bgi-seal-full.svg": bgi_full,
         "dcdti-seal.svg": seal,
-        "dcdti-banner.svg": welcome_banner(seal),
+        "bgi-welcome-banner.svg": welcome_banner(bgi_full, seal),
         "dcdti-end-card.svg": end_card(seal),
         "product-bgi-form-27b6-requisition.svg": product_form_27b6(),
         "product-bgi-hardhat-sticker.svg": product_hardhat(mark_color),

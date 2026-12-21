@@ -39,7 +39,7 @@ application:
   welcomeBanner:
     showOnFirstStart: true
     title: 'Official Self-Service Portal — Bureau of Good Intentions (DCDTI)'
-    message: '<img src="assets/public/images/dcdti-banner.png" alt="Department of Civic Duct Tape &amp; Innovation: Bureau of Good Intentions" style="max-width:100%"><p>Welcome to the <strong>BGI Citizen Portal</strong>, a service of the Department of Civic Duct Tape &amp; Innovation, maintained by Citizen Portal Engineering (CPE). Use this portal to file adhesive requisitions, provisional sidewalk patches, and Innovation Waiver permits.</p>'
+    message: '<img src="assets/public/images/bgi-welcome-banner.png" alt="Bureau of Good Intentions, a bureau of the Department of Civic Duct Tape &amp; Innovation" style="max-width:100%"><p>Welcome to the <strong>BGI Citizen Portal</strong>, a service of the Department of Civic Duct Tape &amp; Innovation, maintained by Citizen Portal Engineering (CPE). Use this portal to file adhesive requisitions, provisional sidewalk patches, and Innovation Waiver permits.</p>'
   cookieConsent:
     # Only these four keys are supported. Banner colours are styled in bgi-theme.css.
     message: 'OMB Form 00-DUCT Notice: This fictitious civic simulation portal uses session cookies to track permit requisitions.'

@@ -45,7 +45,7 @@ def main() -> None:
         {"src": "bgi-seal-full.svg", "out": str(KIT / "bgi-seal-full-600.png"), "w": 600, "h": 600},
         {"src": "dcdti-seal.svg", "out": str(KIT / "dcdti-seal-600.png"), "w": 600, "h": 600},
         {"src": "dcdti-end-card.svg", "out": str(KIT / "dcdti-end-card-1280x720.png"), "w": 1280, "h": 720},
-        {"src": "dcdti-banner.svg", "out": str(PUBLIC / "images/dcdti-banner.png"), "w": 1200, "h": 300},
+        {"src": "bgi-welcome-banner.svg", "out": str(PUBLIC / "images/bgi-welcome-banner.png"), "w": 1200, "h": 300},
     ]
     for px in (16, 32, 48, 64):
         jobs.append({"src": "bgi-favicon.svg", "out": str(TMP / f"fav-{px}.png"), "w": px, "h": px})

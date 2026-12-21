@@ -19,7 +19,7 @@ font ships with the assets.
 | `svg/bgi-favicon.svg` | Simplified glyph; shipped as `public/bgi-favicon.ico` (16/32/48/64) |
 | `svg/bgi-seal-full.svg`, `export/bgi-seal-full-600.png` | Lettered BGI seal ("Meaning Well Since FY 1974") for About page, print, stickers |
 | `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: an art deco suspension bridge: tape-wrapped tower tops, main cables of tape unrolling from a roll at each deck end |
-| `svg/dcdti-banner.svg` | Welcome banner 1200×300; shipped as `public/images/dcdti-banner.png` |
+| `svg/bgi-welcome-banner.svg` | Welcome banner 1200×300: BGI seal leads, DCDTI signs off small as the parent; shipped as `public/images/bgi-welcome-banner.png` |
 | `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
 | `svg/product-*.svg` | Product art **style samples** (2 of 10), shipped to `public/images/products/` |
 

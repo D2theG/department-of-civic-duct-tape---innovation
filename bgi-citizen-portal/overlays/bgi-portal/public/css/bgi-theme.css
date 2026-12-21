@@ -82,8 +82,8 @@ a:visited {
   border-color: var(--bgi-amber) !important;
 }
 
-/* Welcome banner image (dcdti-banner.png) fills the dialog width */
-.mat-mdc-dialog-container img[src*="dcdti-banner"] {
+/* Welcome banner image (bgi-welcome-banner.png) fills the dialog width */
+.mat-mdc-dialog-container img[src*="bgi-welcome-banner"] {
   display: block;
   width: 100%;
   height: auto;

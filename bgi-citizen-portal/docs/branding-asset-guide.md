@@ -18,7 +18,7 @@ the `upstream/juice-shop` submodule (DCDTI-STD-001 §4.1).
 
 Suggested split between the two marks:
 - **BGI** (the operating bureau) is the portal's own identity: navbar logo, favicon, chatbot avatar.
-- **DCDTI** (the parent department) appears as the "issuing authority" mark: welcome banner, About page, promotion video end card.
+- **DCDTI** (the parent department) appears as the parent "issuing authority" mark: a small sign-off on the welcome banner, About page, promotion video end card.
 
 **Placeholders.** Until the designer delivers, the image build fills every
 missing file from `overlays/bgi-portal/placeholders/public/`, which is generated
@@ -40,7 +40,7 @@ go in `overlays/bgi-portal/public/` with the same file names and always win.
 
 | # | Element | Config key / path | Where it appears | Upstream default | Produce | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5 | **Welcome banner** | `application.welcomeBanner.title` / `.message` (HTML) | Modal dialog on first visit | OWASP text and link | Title, HTML copy, optional **banner image** ~1200×300 PNG/WebP (shown ~600 px wide) | The message is HTML, so it can carry `<img src="assets/public/images/dcdti-banner.png" style="max-width:100%">`. Good spot for the **DCDTI seal + tagline**. Keep the dialog short; it sits over the catalogue. |
+| 5 | **Welcome banner** | `application.welcomeBanner.title` / `.message` (HTML) | Modal dialog on first visit | OWASP text and link | Title, HTML copy, optional **banner image** ~1200×300 PNG/WebP (shown ~600 px wide) | The message is HTML, so it can carry `<img src="assets/public/images/bgi-welcome-banner.png" style="max-width:100%">`. The **BGI seal** leads, with DCDTI as a small "a bureau of" sign-off, so the Department seal never reads as the Bureau's. Keep the dialog short; it sits over the catalogue. |
 | 6 | **Cookie consent bar** | `application.cookieConsent.*` | Bottom bar on first visit | "fruit cookies" joke | Text set in config (OMB Form 00-DUCT notice) | Juice Shop's config only takes the text. **Banner background, text and button colours are part of the designer's palette** and get applied in `bgi-theme.css`. |
 | 7 | **About page carousel** | *Hard-coded:* `images/carousel/1.jpg` … `7.jpg` (5 is `.png`) | About Us page slideshow (with customer feedback quotes) | 400×300 (4:3) | 7 images, **4:3**, 1200×900 masters, exported to 400×300 under the **same filenames** | Mechanism B. Civic photo-montage: potholes, tape rolls, Form 27B/6 stacks. |
 | 8 | **Promotion video** | `application.promotion.video` / `.subtitles` | `/#/promotion` page | `owasp_promo.mp4` + `.vtt` | Short MP4 (H.264, 720p, < 10 MB) + WebVTT captions | A BGI "public service announcement", ending on a DCDTI end card. Keep the **`.vtt` format**: a challenge targets the subtitles file. |
@@ -116,7 +116,7 @@ The order-confirmation PDF is **text only** (no logo), so the app name is its on
    All as hex, meeting WCAG AA contrast (toolbar text and cookie banner especially). Optional brand font (web-licensed, WOFF2).
 2. **BGI mark:** vector master (SVG) plus transparent PNGs at 180 px and 600 px tall, in a **full-colour** and a **light/reversed** variant (for the toolbar). File: `bgi-seal.png`.
 3. **BGI favicon glyph:** simplified, delivered as `bgi-favicon.ico` (16/32/48/64).
-4. **DCDTI seal:** vector master, a 1200×300 welcome-banner composition and a video end card (1280×720).
+4. **DCDTI seal:** vector master and a video end card (1280×720); plus a 1200×300 BGI welcome banner with DCDTI as the parent sign-off.
 5. **Product art:** all 10 products in the table above, each as `-1x/-2x/-3x.avif` plus a `.jpg` fallback, using the exact base names. Product #2 must keep its **EXIF strings**.
 6. **About carousel:** 7 × 1200×900 (4:3), exported to 400×300 as `1.jpg`–`7.jpg` (`5.png`).
 7. **Deluxe art and recycle-page images**, per the tables above.
