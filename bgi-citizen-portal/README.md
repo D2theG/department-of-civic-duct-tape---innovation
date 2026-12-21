@@ -112,6 +112,7 @@ terraform -chdir=infra/terraform output -json taxonomy_lookup                  #
 5. CI pipeline (GitHub Actions first) using the OIDC identity, plus warn/block gates.
 6. Entra groups and personas (§1.2, §4.2) and their role assignments. These belong to ocio/plt.
 7. Cilium FQDN egress policy for prod; ingress controller for prod.
+8. Juice Shop overlay: `overlays/bgi-portal/config/bgi-portal.yml` exists. Still to do: the BGI image assets, `bgi-theme.css` from the designer's palette, and a published fictitious "leaked memo" for the *Leaked Unsafe Product* challenge (see `docs/branding-asset-guide.md`).
 
 ## Verify on first deploy
 

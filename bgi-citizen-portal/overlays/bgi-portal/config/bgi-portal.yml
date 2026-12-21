@@ -1,0 +1,217 @@
+# =============================================================================
+# BGI Citizen Portal: Juice Shop v20.5.x configuration overlay
+#
+# Activated with NODE_ENV=bgi-portal. node-config deep-merges this file over
+# upstream config/default.yml: anything not set here keeps the upstream value,
+# and LISTS (products, memories) REPLACE the upstream list entirely.
+#
+# Image files named here are delivered by design (see
+# docs/branding-asset-guide.md) and copied into
+# frontend/dist/frontend/assets/public/images[/products] by Dockerfile.bgi.
+# Until an asset exists, that image shows as broken.
+# =============================================================================
+
+server:
+  port: 3000
+
+application:
+  domain: bgi.dcdti.gov.example          # pre-loaded app users become admin@bgi.dcdti.gov.example etc.
+  name: 'BGI Citizen Portal'             # shown in the 60px navbar, tab title and 40pt order-PDF header; keep short
+  logo: bgi-seal.png
+  favicon: bgi-favicon.ico
+  theme: blue-lightblue                  # placeholder preset; final brand colours come from the designer via bgi-theme.css
+  showVersionNumber: false
+  showGitHubLinks: false
+  localBackupEnabled: false
+  numberOfRandomFakeUsers: 75
+  altcoinName: TapeCoin
+  privacyContactEmail: privacy@bgi.dcdti.gov.example
+  social:
+    blueSkyUrl: 'https://bsky.example/profile/bgi.dcdti.gov.example'
+    mastodonUrl: 'https://mastodon.example/@bgi'
+    twitterUrl: 'https://social.example/bgi_dcdti'
+    facebookUrl: 'https://social.example/bureau.of.good.intentions'
+    slackUrl: 'https://chat.dcdti.gov.example/bgi'
+    redditUrl: 'https://forum.example/r/bgi_citizen_portal'
+    pressKitUrl: 'https://bgi.dcdti.gov.example/press'
+    nftUrl: 'https://bgi.dcdti.gov.example/commemorative-stamps'
+    questionnaireUrl: ~
+  welcomeBanner:
+    showOnFirstStart: true
+    title: 'Official Self-Service Portal — Bureau of Good Intentions (DCDTI)'
+    message: '<p>Welcome to the <strong>BGI Citizen Portal</strong>, a service of the Department of Civic Duct Tape &amp; Innovation, maintained by Citizen Portal Engineering (CPE). Use this portal to file adhesive requisitions, provisional sidewalk patches, and Innovation Waiver permits.</p>'
+  cookieConsent:
+    # Only these four keys are supported. Banner colours are styled in bgi-theme.css.
+    message: 'OMB Form 00-DUCT Notice: This fictitious civic simulation portal uses session cookies to track permit requisitions.'
+    dismissText: 'Acknowledge & Proceed'
+    linkText: 'Read Memo 00-DUCT'
+    linkUrl: 'https://bgi.dcdti.gov.example/policies/cookie-duct-tape'
+  securityTxt:
+    contact: 'mailto:security@bgi.dcdti.gov.example'
+
+challenges:
+  showSolvedNotifications: false
+  showHints: false
+  showMitigations: false
+  codingChallengesEnabled: never
+  # Product Tampering is solved by repointing product #1's "More..." link here.
+  overwriteUrlForProductTamperingChallenge: 'https://totally-legit-adhesives.example'
+  # 'disabled' turns ON the challenges Juice Shop normally switches off in
+  # containers because they can harm the host (code execution, XXE, etc.).
+  # Deliberate here: it keeps every vulnerability path live, including in dev,
+  # which is reachable from outside and holds storage credentials.
+  safetyMode: disabled
+
+hackingInstructor:
+  isEnabled: false
+
+products:
+  # --- 1. Challenge hook: Product Tampering (exactly one product) -----------
+  - name: 'Form 27B/6 — Standard Civic Duct Tape Requisition (Single Roll)'
+    description: 'Authorizes one (1) 60-yard roll of gray multi-purpose civic adhesive for non-structural municipal repairs. Processing SLA: 14 to 900 business days.'
+    price: 4.50
+    deluxePrice: 2.25
+    quantity: 250
+    limitPerUser: 5
+    image: bgi-form-27b6-requisition.jpg
+    alternateImages:
+      - { file: bgi-form-27b6-requisition-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-form-27b6-requisition-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-form-27b6-requisition-3x.avif, format: image/avif, density: 3x }
+    urlForProductTamperingChallenge: 'https://bgi.dcdti.gov.example/regulations/adhesive-grade-spec-27b6'
+    reviews:
+      - { text: 'Held our neighborhood crosswalk sign upright through two mild breezes!', author: admin }
+      - { text: 'Form asked for my tape gauge in metric cubits, otherwise smooth process.', author: jim }
+
+  # --- 2. Challenge hook: Retrieve Blueprint -----------------------------------
+  # The challenge is solved by requesting assets/public/images/products/<file>.
+  # JuiceShop.stl ships with upstream, so this works today. Switch to a BGI STL
+  # (e.g. bgi-tape-dispenser.stl) once one is delivered.
+  # The product image's EXIF metadata must contain every exifForBlueprintChallenge string.
+  - name: 'Mil-Spec Civic Tape Dispenser (3D-Printable CAD Permit)'
+    description: 'Official Citizen Portal Engineering desktop dispenser housing. Includes serrated tear-bar specification approved by the Subcommittee on Sharp Edges.'
+    price: 19.99
+    deluxePrice: 14.99
+    quantity: 45
+    image: bgi-tape-dispenser-3d.jpg
+    alternateImages:
+      - { file: bgi-tape-dispenser-3d-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-tape-dispenser-3d-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-tape-dispenser-3d-3x.avif, format: image/avif, density: 3x }
+    fileForRetrieveBlueprintChallenge: JuiceShop.stl
+    exifForBlueprintChallenge:
+      - OpenSCAD
+      - DCDTI-BGI-CPE-CAD
+    reviews:
+      - { text: 'Printed at 20% infill and it survived a routine inter-bureau audit.', author: bjoern }
+
+  # --- 3. Standard active permit -------------------------------------------------
+  - name: 'Provisional Pothole Bridging Permit (Tier 1 — Cardboard & Foil)'
+    description: 'Temporary 72-hour citizen variance permitting laminated cardboard and high-visibility silver tape over depressions shallower than 4 inches.'
+    price: 12.00
+    deluxePrice: 9.00
+    quantity: 120
+    image: bgi-pothole-bridging-permit.jpg
+    alternateImages:
+      - { file: bgi-pothole-bridging-permit-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-pothole-bridging-permit-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-pothole-bridging-permit-3x.avif, format: image/avif, density: 3x }
+    reviews:
+      - { text: 'Upgraded from newspaper to corrugated box board. Rides like fresh asphalt.', author: bender }
+
+  # --- 4. Standard active voucher -------------------------------------------------
+  - name: "BGI 'Good Intentions' Commemorative Hardhat Sticker"
+    description: 'Reflective vinyl decal certifying that the bearer meant well prior to the unplanned infrastructure incident.'
+    price: 1.99
+    deluxePrice: 0.99
+    quantity: 500
+    image: bgi-hardhat-sticker.jpg
+    alternateImages:
+      - { file: bgi-hardhat-sticker-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-hardhat-sticker-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-hardhat-sticker-3x.avif, format: image/avif, density: 3x }
+
+  # --- 5. High-dollar waiver (basket manipulation / negative-quantity demos) -----
+  - name: 'Expedited Red-Tape Bypass Stamp (Form EZ-NOPE)'
+    description: 'Priority routing voucher allowing one permit application to skip the Subcommittee on Preliminary Font Review.'
+    price: 149.00
+    deluxePrice: 99.00
+    quantity: 15
+    limitPerUser: 1
+    image: bgi-ez-nope-bypass-stamp.jpg
+    alternateImages:
+      - { file: bgi-ez-nope-bypass-stamp-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-ez-nope-bypass-stamp-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-ez-nope-bypass-stamp-3x.avif, format: image/avif, density: 3x }
+    reviews:
+      - { text: 'Cut my approval wait down from 18 months to 17 months and 3 weeks!', author: jim }
+
+  # --- 6. Low-stock / scarcity item ------------------------------------------------
+  - name: 'Structural Zip-Tie Addendum (Bundle of 50, UV-Resistant)'
+    description: 'Supplemental fastener allocation for projects where civic duct tape alone fails the 10-second tug inspection.'
+    price: 8.75
+    deluxePrice: 6.50
+    quantity: 3
+    image: bgi-zip-tie-addendum.jpg
+    alternateImages:
+      - { file: bgi-zip-tie-addendum-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-zip-tie-addendum-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-zip-tie-addendum-3x.avif, format: image/avif, density: 3x }
+
+  # --- 7. Standard active compliance filing ----------------------------------------
+  - name: 'Annual Neighborhood Lemonade & Adhesive Kiosk License'
+    description: 'Combined municipal operating certificate for youth beverage stands and emergency neighborhood tape-lending libraries.'
+    price: 25.00
+    deluxePrice: 15.00
+    quantity: 80
+    image: bgi-kiosk-license.jpg
+    alternateImages:
+      - { file: bgi-kiosk-license-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-kiosk-license-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-kiosk-license-3x.avif, format: image/avif, density: 3x }
+
+  # --- 8. Standard active manual -----------------------------------------------------
+  - name: 'DCDTI Field Manual Vol. IV: Load-Bearing Office Supplies'
+    description: 'Illustrated 340-page federal pocket guide covering binder-clip cable suspension, rubber-band vibration damping, and triple-ply tape lamination.'
+    price: 32.50
+    deluxePrice: 24.00
+    quantity: 60
+    image: bgi-field-manual-vol4.jpg
+    alternateImages:
+      - { file: bgi-field-manual-vol4-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-field-manual-vol4-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-field-manual-vol4-3x.avif, format: image/avif, density: 3x }
+    reviews:
+      - { text: 'Chapter 9 on paperclip cotter pins is mandatory reading for all CPE interns.', author: admin }
+
+  # --- 9. Challenge hook: Christmas Special --------------------------------------------
+  # Juice Shop hides this product automatically (deletedDate 2014-12-27) and
+  # appends " (Seasonal special offer! Limited availability!)" to the description.
+  - name: 'FY2014 Year-End Surplus Silver Tape Crate (Holiday Clearance)'
+    description: 'Unclaimed fiscal-year-end pallet containing 48 rolls of vintage high-tack metallic duct tape and one ceremonial pair of safety scissors.'
+    price: 29.99
+    image: bgi-fy2014-surplus-crate.jpg
+    alternateImages:
+      - { file: bgi-fy2014-surplus-crate-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-fy2014-surplus-crate-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-fy2014-surplus-crate-3x.avif, format: image/avif, density: 3x }
+    useForChristmasSpecialChallenge: true
+
+  # --- 10. Challenge hook: Leaked Unsafe Product -----------------------------------------
+  # Juice Shop hides this product automatically (deletedDate 2019-02-01) and
+  # appends " (This product is unsafe! We plan to remove it from the stock!)".
+  # The challenge is solved by reporting these keywords through Customer
+  # Feedback. Players can only find them in a "leaked" document, so a
+  # fictitious leak containing them has to be published somewhere players can
+  # reach (see README open items).
+  - name: 'Form 99-HAZ Self-Heating Pothole Patch Kit (Recalled)'
+    description: 'Experimental exothermic resin-and-duct-tape patch kit withdrawn by BGI Safety Memo 2019-02 after spontaneous sidewalk caramelization.'
+    price: 64.00
+    image: bgi-99haz-patch-kit.jpg
+    alternateImages:
+      - { file: bgi-99haz-patch-kit-1x.avif, format: image/avif, density: 1x }
+      - { file: bgi-99haz-patch-kit-2x.avif, format: image/avif, density: 2x }
+      - { file: bgi-99haz-patch-kit-3x.avif, format: image/avif, density: 3x }
+    keywordsForPastebinDataLeakChallenge:
+      - exothermic duct mastic
+      - omb-recall-99haz
