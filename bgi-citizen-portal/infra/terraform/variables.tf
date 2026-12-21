@@ -116,10 +116,31 @@ variable "aks_sku_tier" {
   default     = "Free"
 }
 
+variable "storage_allowed_ip_ranges" {
+  description = <<-EOT
+    Public IPs / CIDRs allowed through the storage firewalls (operator laptop,
+    XSIAM collector egress). Storage accounts default to deny, as tenant
+    guardrails such as "Storage accounts should restrict network access"
+    often require; the AKS subnet is always allowed via a service endpoint.
+  EOT
+  type        = list(string)
+  default     = []
+}
+
+variable "use_custom_blob_tag_role" {
+  description = <<-EOT
+    true: create the narrow "DCDTI Blob Index Tag Writer" custom role.
+    false: use built-in Storage Blob Data Owner instead (for tenants at the
+    custom role definition limit).
+  EOT
+  type        = bool
+  default     = false
+}
+
 variable "aks_node_vm_size" {
   description = "VM size for the single system node pool."
   type        = string
-  default     = "Standard_D4as_v5"
+  default     = "Standard_D4s_v5"
 }
 
 variable "aks_node_count" {

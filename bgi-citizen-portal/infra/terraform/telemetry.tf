@@ -82,6 +82,14 @@ resource "azurerm_storage_account" "xsiam_checkpoint" {
   # Most Event Hub collectors take a storage connection string for checkpoints.
   shared_access_key_enabled = true
 
+  # Default deny, with the operator / collector IPs and the AKS subnet allowed.
+  network_rules {
+    default_action             = "Deny"
+    bypass                     = ["AzureServices", "Logging", "Metrics"]
+    ip_rules                   = local.storage_ip_rules
+    virtual_network_subnet_ids = [azurerm_subnet.aks.id]
+  }
+
   tags = local.xsiam_tags
 }
 

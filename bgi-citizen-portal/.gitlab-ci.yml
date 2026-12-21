@@ -40,6 +40,8 @@ variables:
   TF_VAR_cicd_federated_credentials: >-
     [{"name":"gitlab-${CI_DEFAULT_BRANCH}","issuer":"https://gitlab.com",
     "subject":"project_path:${CI_PROJECT_PATH}:ref_type:branch:ref:${CI_DEFAULT_BRANCH}"}]
+  # Storage firewalls allow the operator IP (same as the dev LoadBalancer)
+  TF_VAR_storage_allowed_ip_ranges: '["${DEV_LB_SOURCE_RANGES}"]'
   # Fast path: reuse the published upstream image (UPSTREAM_SOURCE=source for a full rebuild)
   UPSTREAM_SOURCE: image
 
@@ -107,6 +109,8 @@ apply:
     # Non-secret outputs only; the XSIAM connection string stays in state.
     - terraform -chdir="$TF_DIR" output -json k8s_env > build/k8s_env.json
     - |
+      terraform -chdir="$TF_DIR" output -json | jq '{resource_group_name: .resource_group_name.value}' > build/tf-meta.json
+    - |
       {
         echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_client_id)"
         echo "ACR_LOGIN_SERVER=$(terraform -chdir="$TF_DIR" output -raw acr_login_server)"
@@ -117,11 +121,12 @@ apply:
     expire_in: 7 days
     paths:
       - build/k8s_env.json
+      - build/tf-meta.json
       - $TF_DIR/.terraform.lock.hcl
     reports:
       dotenv: build/tf.env
 
-# --- build + data (pipeline identity: AcrPush, Blob Data Contributor) --------------
+# --- build (pipeline identity: AcrPush) + data (IaC identity) ---------------------
 
 build-image:
   stage: build
@@ -146,12 +151,35 @@ build-image:
 dspm-seed:
   stage: build
   extends: .azure
-  image: python:3.12-slim
   needs: [apply]
+  # Storage accounts are default-deny; this job opens them to the runner's
+  # egress IP for the upload, then closes them again (after_script runs even
+  # when the script fails). Needs the IaC identity to edit network rules.
+  variables:
+    SEED_ACCOUNTS_FILE: build/seed-accounts.txt
   script:
-    - pip install -q -r dspm/requirements.txt
-    - source ci/azure-login.sh "$CICD_CLIENT_ID"
-    - python3 dspm/seed_fixtures.py --lab-owner "$LAB_OWNER" --k8s-env build/k8s_env.json
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r dspm/requirements.txt
+    - RG=$(jq -r '.resource_group_name' build/tf-meta.json)
+    - RUNNER_IP=$(curl -fsS https://api.ipify.org)
+    - jq -r '.[].storage_account' build/k8s_env.json > "$SEED_ACCOUNTS_FILE"
+    - |
+      while read -r acct; do
+        az storage account network-rule add -g "$RG" -n "$acct" --ip-address "$RUNNER_IP" -o none
+      done < "$SEED_ACCOUNTS_FILE"
+    - echo "opened storage firewalls to $RUNNER_IP; waiting for propagation" && sleep 45
+    - /tmp/venv/bin/python dspm/seed_fixtures.py --lab-owner "$LAB_OWNER" --k8s-env build/k8s_env.json
+  after_script:
+    - |
+      [[ -f "$SEED_ACCOUNTS_FILE" ]] || exit 0
+      source ci/azure-login.sh "$ARM_CLIENT_ID" >/dev/null
+      RG=$(jq -r '.resource_group_name' build/tf-meta.json)
+      RUNNER_IP=$(curl -fsS https://api.ipify.org)
+      while read -r acct; do
+        az storage account network-rule remove -g "$RG" -n "$acct" --ip-address "$RUNNER_IP" -o none || true
+      done < "$SEED_ACCOUNTS_FILE"
+      echo "closed storage firewalls to $RUNNER_IP"
 
 # --- deploy (IaC identity: AKS RBAC Cluster Admin) ---------------------------------
 

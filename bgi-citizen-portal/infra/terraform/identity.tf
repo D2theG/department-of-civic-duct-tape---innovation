@@ -105,10 +105,12 @@ resource "azurerm_role_assignment" "deployer" {
 # --- Blob index tag writer (DSPM seeder) -------------------------------------
 # Storage Blob Data Contributor cannot set Blob index tags; that needs the
 # separate tags/write data action. A narrow custom role avoids handing the
-# seeder Storage Blob Data Owner. Role names are tenant-unique, hence the
+# seeder Storage Blob Data Owner (the fallback when use_custom_blob_tag_role = false). Role names are tenant-unique, hence the
 # lab_owner + suffix.
 
 resource "azurerm_role_definition" "blob_tag_writer" {
+  count = var.use_custom_blob_tag_role ? 1 : 0
+
   name              = "DCDTI Blob Index Tag Writer (${local.lo}-${local.suffix})"
   scope             = azurerm_resource_group.this.id
   description       = "Read and write Blob index tags (DSPM fixture seeding). Lab ${local.lo}."
@@ -136,7 +138,8 @@ locals {
 resource "azurerm_role_assignment" "blob_tag_writer" {
   for_each = local.tag_writer_assignments
 
-  scope              = azurerm_storage_account.dspm[each.value.env].id
-  role_definition_id = azurerm_role_definition.blob_tag_writer.role_definition_resource_id
-  principal_id       = local.tag_writer_principals[each.value.principal]
+  scope                = azurerm_storage_account.dspm[each.value.env].id
+  role_definition_id   = var.use_custom_blob_tag_role ? azurerm_role_definition.blob_tag_writer[0].role_definition_resource_id : null
+  role_definition_name = var.use_custom_blob_tag_role ? null : "Storage Blob Data Owner"
+  principal_id         = local.tag_writer_principals[each.value.principal]
 }

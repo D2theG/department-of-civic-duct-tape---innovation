@@ -22,6 +22,11 @@ terraform {
 
 provider "azurerm" {
   features {
+    storage {
+      # Manage storage accounts through ARM only. With default-deny network
+      # rules, the data plane is unreachable from CI runners.
+      data_plane_available = false
+    }
     resource_group {
       # Lab stacks are disposable; let `terraform destroy` remove the RG even
       # if something was created in it out-of-band (e.g. manual-rogue demos).

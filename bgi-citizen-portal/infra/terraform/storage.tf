@@ -4,6 +4,11 @@
 # SQLite + Blob index tags) is a separate step, not Terraform.
 # -----------------------------------------------------------------------------
 
+locals {
+  # Storage IP rules take bare addresses for single hosts, not /32 or /31.
+  storage_ip_rules = [for r in var.storage_allowed_ip_ranges : trimsuffix(r, "/32")]
+}
+
 resource "azurerm_storage_account" "dspm" {
   for_each = local.envs
 
@@ -18,6 +23,14 @@ resource "azurerm_storage_account" "dspm" {
   allow_nested_items_to_be_public = each.value.public_nested_blobs
   shared_access_key_enabled       = each.value.shared_key_enabled
   default_to_oauth_authentication = true
+
+  # Default deny, with the operator / collector IPs and the AKS subnet allowed.
+  network_rules {
+    default_action             = "Deny"
+    bypass                     = ["AzureServices", "Logging", "Metrics"]
+    ip_rules                   = local.storage_ip_rules
+    virtual_network_subnet_ids = [azurerm_subnet.aks.id]
+  }
 
   tags = merge(each.value.tags, { data_class = "citizen-pii-synthetic" })
 }

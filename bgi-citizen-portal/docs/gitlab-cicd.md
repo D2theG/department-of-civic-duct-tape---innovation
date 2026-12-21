@@ -24,8 +24,8 @@ secret is stored anywhere. Both identities trust only
 
 | Identity | Created by | Roles | Jobs |
 |---|---|---|---|
-| `id-dcdti-{lab_owner}-bgi-cpe-shared-iac-oidc` | `scripts/bootstrap-gitlab-oidc.sh` (once) | Contributor + User Access Administrator on the subscription; through `grant_deployer_roles`, also AKS RBAC Cluster Admin | `plan`, `apply`, `deploy`, `destroy` |
-| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + Blob Index Tag Writer on the three DSPM accounts | `build-image`, `dspm-seed` |
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-iac-oidc` | `scripts/bootstrap-gitlab-oidc.sh` (once) | Contributor + User Access Administrator on the subscription; through `grant_deployer_roles`, also AKS RBAC Cluster Admin | `plan`, `apply`, `dspm-seed`, `deploy`, `destroy` |
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + blob tag writer on the three DSPM accounts | `build-image` |
 
 The IaC identity is broad by design: it creates role assignments and the custom
 tag-writer role. That's acceptable in a dedicated lab subscription, and it's a
@@ -63,6 +63,24 @@ Copy Terraform init command*.
    as both identities.
 4. Run a pipeline on `main` (*Build > Pipelines > Run pipeline*), review the
    `plan` log, then press play on `apply`.
+
+## Tenant guardrails
+
+Corporate tenants often enforce deny policies and limits that a clean lab
+subscription doesn't have. The stack copes with the common ones:
+
+| Guardrail | How the stack handles it |
+|---|---|
+| "Storage accounts should restrict network access" (deny) | Every storage account defaults to **deny**. Allowed: `storage_allowed_ip_ranges` (CI sets it to `DEV_LB_SOURCE_RANGES`), the AKS subnet (service endpoint), and trusted Azure services. Terraform manages storage through ARM only (`features.storage.data_plane_available = false`). |
+| Custom role definition limit reached | `use_custom_blob_tag_role = false` (the default) assigns built-in Storage Blob Data Owner in place of the narrow custom tag-writer role. |
+| VM sizes restricted per subscription | Default node size is `Standard_D4s_v5`. Override with `TF_VAR_aks_node_vm_size`. |
+
+`dspm-seed` runs from a GitLab runner, outside the storage firewalls. It adds
+the runner's egress IP to the three DSPM accounts, uploads, and removes the IP
+in `after_script`, which also runs when the job fails.
+
+For XSIAM to read checkpoints, add the collector's egress IPs to
+`storage_allowed_ip_ranges`. The Event Hub itself stays public.
 
 ## Notes
 

@@ -21,6 +21,10 @@ resource "azurerm_subnet" "aks" {
   resource_group_name  = azurerm_resource_group.this.name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = [var.aks_subnet_prefix]
+  # Lets AKS nodes and pods reach the default-deny storage accounts.
+  service_endpoint {
+    service = "Microsoft.Storage"
+  }
 }
 
 resource "azurerm_container_registry" "this" {
@@ -29,7 +33,9 @@ resource "azurerm_container_registry" "this" {
   resource_group_name = azurerm_resource_group.this.name
   sku                 = "Standard"
   admin_enabled       = var.enable_cspm_misconfigs # CSPM finding when true
-  tags                = local.tags_shared
+  # azurerm 5.x defaults this to false, which Standard does not support.
+  public_network_access_enabled = true
+  tags                          = local.tags_shared
 }
 
 # -----------------------------------------------------------------------------
