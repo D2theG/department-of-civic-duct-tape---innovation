@@ -219,9 +219,28 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
 
     anchor_r = 12                              # a tape roll anchors each cable end
     anchors = ((76, deck_t - anchor_r), (324, deck_t - anchor_r))
-    spans = [(anchors[0], (104, 196), (towers[0], top)),
-             ((towers[0], top), (c, 318), (towers[1], top)),
-             ((towers[1], top), (296, 196), anchors[1])]
+    over = 5                                   # cables cross over the tower wraps
+    spans = [(anchors[0], (104, 196), (towers[0] + over, top + 1)),
+             ((towers[0] - over, top + 1), (c, 318), (towers[1] + over, top + 1)),
+             ((towers[1] - over, top + 1), (296, 196), anchors[1])]
+
+    def torn_end(end, ctrl, w=8.5, teeth=4):
+        """A ripped end on a tape cable, laid over the tower wrap."""
+        dx, dy = end[0] - ctrl[0], end[1] - ctrl[1]
+        k = math.hypot(dx, dy)
+        dx, dy = dx / k, dy / k
+        nx, ny = -dy, dx
+        pts = [(end[0] - dx * 2 + nx * w / 2, end[1] - dy * 2 + ny * w / 2)]
+        for i in range(teeth + 1):
+            off = w / 2 - i * w / teeth
+            ext = 3.2 if i % 2 else 0.6
+            pts.append((end[0] + nx * off + dx * ext, end[1] + ny * off + dy * ext))
+        pts.append((end[0] - dx * 2 - nx * w / 2, end[1] - dy * 2 - ny * w / 2))
+        return (f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" '
+                f'fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="1.4" stroke-linejoin="round"/>')
+
+    tips = "".join(torn_end(p2, p1) for p0, p1, p2 in spans[:2]) + \
+        "".join(torn_end(p0, p1) for p0, p1, p2 in spans[1:])
     cable_d = " ".join(f"M{a[0]},{a[1]} Q{m[0]},{m[1]} {b[0]},{b[1]}" for a, m, b in spans)
     hangers = []
     for sp in spans:
@@ -261,10 +280,11 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
 <g stroke="{stroke}" stroke-width="3" stroke-linejoin="round" fill="{MARBLE}">{tower(towers[0])}{tower(towers[1])}</g>
 <rect x="56" y="{deck_t}" width="288" height="{deck_b - deck_t}" fill="{NAVY}"/>
 <line x1="56" y1="{deck_b + 4}" x2="344" y2="{deck_b + 4}" stroke="{stroke}" stroke-width="1.6" stroke-dasharray="6 4"/>
-<path d="{cable_d}" fill="none" stroke="{SILVER_DARK}" stroke-width="8.5" stroke-linecap="round"/>
-<path d="{cable_d}" fill="none" stroke="{SILVER}" stroke-width="5.5" stroke-linecap="round"/>
-<path d="{cable_d}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.4" transform="translate(0 -1.2)"/>
 {tape_strip(towers[0], top - 2, 30, 13, 0)}{tape_strip(towers[1], top - 2, 30, 13, 0)}
+<path d="{cable_d}" fill="none" stroke="{SILVER_DARK}" stroke-width="8.5"/>
+<path d="{cable_d}" fill="none" stroke="{SILVER}" stroke-width="5.5"/>
+<path d="{cable_d}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.4" transform="translate(0 -1.2)"/>
+{tips}
 {"".join(
     f'<circle cx="{x}" cy="{y}" r="{anchor_r}" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2"/>'
     f'<circle cx="{x}" cy="{y}" r="5.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.2"/>'
