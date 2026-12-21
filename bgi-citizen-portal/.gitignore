@@ -12,3 +12,4 @@ __pycache__/
 
 # GitLab CI writes this to select its HTTP state backend
 infra/terraform/backend_override.tf
+infra/terraform/.terraform.lock.hcl
