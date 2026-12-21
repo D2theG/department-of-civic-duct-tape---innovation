@@ -36,6 +36,13 @@ TAGS=(org=bgi sub_org=cpe env=prod criticality=high "lab_owner=${LAB_OWNER}"
 echo "subscription ${SUBSCRIPTION_ID} (tenant ${TENANT_ID})"
 echo "trusting GitLab subject: ${SUBJECT}"
 
+# A new subscription has most resource providers unregistered.
+for ns in Microsoft.ContainerService Microsoft.ContainerRegistry Microsoft.Storage \
+          Microsoft.EventHub Microsoft.Network Microsoft.ManagedIdentity Microsoft.Insights \
+          Microsoft.OperationalInsights Microsoft.Compute Microsoft.PolicyInsights; do
+  az provider register --namespace "$ns" -o none
+done
+
 az group create -n "$RG" -l "$LOCATION" --tags "${TAGS[@]}" -o none
 az identity create -g "$RG" -n "$ID" -l "$LOCATION" --tags "${TAGS[@]}" -o none
 CLIENT_ID="$(az identity show -g "$RG" -n "$ID" --query clientId -o tsv)"
@@ -69,6 +76,8 @@ Done. Add these in GitLab: ${GITLAB_PROJECT} > Settings > CI/CD > Variables
   LAB_OWNER              ${LAB_OWNER}
   LAB_OWNER_EMAIL        <your lab email>
   DEV_LB_SOURCE_RANGES   <your public IP>/32   (who may reach the dev LoadBalancer)
+
+Or paste this block into the Claude session and it sets them for you.
 
 Then protect ${GITLAB_BRANCH} (Settings > Repository > Protected branches):
 anyone who can push there can act as this identity.
