@@ -36,6 +36,9 @@ application:
     pressKitUrl: 'https://bgi.dcdti.gov.example/press'
     nftUrl: 'https://bgi.dcdti.gov.example/commemorative-stamps'
     questionnaireUrl: ~
+  recyclePage:                           # 'Used Tape Core Return Program' art (images/products/)
+    topProductImage: bgi-recycle-tape-cores.jpg
+    bottomProductImage: bgi-recycle-core-bin.jpg
   welcomeBanner:
     showOnFirstStart: true
     title: 'Official Self-Service Portal — Bureau of Good Intentions (DCDTI)'

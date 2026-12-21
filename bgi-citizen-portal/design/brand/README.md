@@ -22,6 +22,11 @@ font ships with the assets.
 | `svg/bgi-welcome-banner.svg` | Welcome banner 1200×300: BGI seal leads, DCDTI signs off small as the parent; shipped as `public/images/bgi-welcome-banner.png` |
 | `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
 | `svg/product-*.svg` | All 10 catalogue illustrations (flat style, 1350×1500), shipped to `public/images/products/` as 1x/2x/3x AVIF + 300×333 JPG. The tape dispenser exports carry the `OpenSCAD` / `DCDTI-BGI-CPE-CAD` EXIF strings. Drawings live in `products.py` (and the first two in `build_brand.py`). |
+| `svg/carousel-{1..7}.svg` | About-page carousel (4:3), shipped as `public/images/carousel/1.jpg`–`7.jpg` (`5.png`) at 400×300 |
+| `svg/deluxe-blankBoxes.svg` | Deluxe page art, shipped as `public/images/deluxe/blankBoxes.png` (720×720). Navy labels sit exactly where the page draws the logo |
+| `svg/recycle-*.svg` | Recycle page ("Used Tape Core Return Program"), shipped as `public/images/products/bgi-recycle-*.jpg` (300×333) and named in `recyclePage` |
+
+Scenes, Deluxe and recycle art are drawn in `scenes.py`.
 
 ## Concept
 

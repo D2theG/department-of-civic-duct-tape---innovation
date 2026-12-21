@@ -25,6 +25,8 @@ PUBLIC = HERE.parent.parent / "overlays/bgi-portal/public"
 TMP = Path(tempfile.mkdtemp(prefix="bgi-brand-"))
 
 PRODUCTS = sorted(p.stem.removeprefix("product-") for p in SVG.glob("product-*.svg"))
+RECYCLE = sorted(p.stem.removeprefix("recycle-") for p in SVG.glob("recycle-*.svg"))
+CAROUSEL = {"1": "jpg", "2": "jpg", "3": "jpg", "4": "jpg", "5": "png", "6": "jpg", "7": "jpg"}
 
 # Retrieve Blueprint challenge: these strings must survive in every export of
 # the dispenser image (exifForBlueprintChallenge in bgi-portal.yml).
@@ -65,7 +67,18 @@ def main() -> None:
         jobs.append({"src": "bgi-favicon.svg", "out": str(TMP / f"fav-{px}.png"), "w": px, "h": px})
     for p in PRODUCTS:
         jobs.append({"src": f"product-{p}.svg", "out": str(TMP / f"{p}.png"), "w": 1350, "h": 1500})
+    for n in CAROUSEL:
+        jobs.append({"src": f"carousel-{n}.svg", "out": str(TMP / f"carousel-{n}.png"), "w": 1200, "h": 900})
+    for p in RECYCLE:
+        jobs.append({"src": f"recycle-{p}.svg", "out": str(TMP / f"recycle-{p}.png"), "w": 1350, "h": 1500})
+    jobs.append({"src": "deluxe-blankBoxes.svg", "out": str(PUBLIC / "images/deluxe/blankBoxes.png"), "w": 720, "h": 720})
     render(jobs)
+
+    # About carousel: 4:3 masters, shipped at upstream's 400×300 names.
+    (PUBLIC / "images/carousel").mkdir(parents=True, exist_ok=True)
+    for n, ext in CAROUSEL.items():
+        img = Image.open(TMP / f"carousel-{n}.png").convert("RGB").resize((400, 300), Image.LANCZOS)
+        img.save(PUBLIC / f"images/carousel/{n}.{ext}", **({"quality": 88} if ext == "jpg" else {}))
 
     # Navbar logo: the reversed mark, since the toolbar is Bureau Navy.
     (PUBLIC / "images").mkdir(parents=True, exist_ok=True)
@@ -85,6 +98,10 @@ def main() -> None:
         for tag, size in (("3x", (1350, 1500)), ("2x", (900, 1000)), ("1x", (450, 500))):
             master.resize(size, Image.LANCZOS).save(out / f"{p}-{tag}.avif", quality=70, **exif_for(p))
         master.resize((300, 333), Image.LANCZOS).save(out / f"{p}.jpg", quality=88, **exif_for(p))
+
+    for p in RECYCLE:
+        Image.open(TMP / f"recycle-{p}.png").convert("RGB").resize((300, 333), Image.LANCZOS).save(
+            PUBLIC / f"images/products/{p}.jpg", quality=88)
 
     for f in sorted([*KIT.glob("*"), *PUBLIC.rglob("*.*")]):
         print(f.relative_to(HERE.parent.parent))

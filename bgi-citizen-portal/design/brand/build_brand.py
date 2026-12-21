@@ -472,6 +472,12 @@ def main() -> None:
     from products import PRODUCTS  # imports this module's helpers
     for base, draw in PRODUCTS.items():
         files[f"product-{base}.svg"] = draw()
+    import scenes
+    for name, draw in scenes.CAROUSEL.items():
+        files[f"carousel-{name.split('.')[0]}.svg"] = draw()
+    files["deluxe-blankBoxes.svg"] = scenes.deluxe_boxes()
+    for base, draw in scenes.RECYCLE.items():
+        files[f"recycle-{base}.svg"] = draw()
     for name, content in files.items():
         (OUT / name).write_text(content)
         print("wrote", (OUT / name).relative_to(HERE))
