@@ -15,10 +15,12 @@
 
 workflow:
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-stages: [validate, plan, apply, build, deploy, teardown]
+stages: [validate, plan, apply, build, deploy, diagnose, teardown]
 
 variables:
   TF_VERSION: "1.17.3"
@@ -58,6 +60,8 @@ default:
     AZURE_ID_TOKEN:
       aud: api://AzureADTokenExchange
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
 
 .tf-init: &tf-init
@@ -68,6 +72,10 @@ default:
 
 validate:
   stage: validate
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - when: on_success
   interruptible: true
   script:
     - ci/install-tools.sh kube
@@ -101,6 +109,8 @@ apply:
   resource_group: terraform-${LAB_OWNER}
   needs: [plan]
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
       when: manual
       allow_failure: false
@@ -137,6 +147,8 @@ build-image:
   # access needed, so it runs alongside plan/apply.
   needs: []
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $LAB_OWNER
   services:
     - name: docker:27-dind
@@ -195,6 +207,8 @@ deploy:
   resource_group: aks-${LAB_OWNER}
   needs: [apply, build-image]
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES && $REGISTRY_PULL_USER
   environment:
     name: lab/${LAB_OWNER}
@@ -207,6 +221,23 @@ deploy:
     - make k8s-deploy-all IMAGE="$IMAGE" DEV_LB_SOURCE_RANGES="$DEV_LB_SOURCE_RANGES" REGISTRY_SERVER="$CI_REGISTRY" REGISTRY_PULL_USER="$REGISTRY_PULL_USER"
     - make dev-url
 
+# --- diagnose ------------------------------------------------------------------------
+# Read-only cluster and network checks. Run a pipeline on main with DIAG=1
+# (Build > Pipelines > Run pipeline, variable DIAG=1); nothing else runs then.
+
+diagnose:
+  stage: diagnose
+  extends: .azure
+  needs: []
+  rules:
+    - if: $DIAG == "1" && $ARM_CLIENT_ID && $LAB_OWNER
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds
+    - ci/diagnose.sh
+
 # --- teardown --------------------------------------------------------------------
 
 destroy:
@@ -215,6 +246,8 @@ destroy:
   resource_group: terraform-${LAB_OWNER}
   needs: []
   rules:
+    - if: $DIAG == "1"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
       when: manual
       allow_failure: true
