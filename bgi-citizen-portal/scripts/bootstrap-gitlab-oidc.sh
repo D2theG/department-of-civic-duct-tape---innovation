@@ -57,11 +57,16 @@ fi
 # the custom Blob tag role and the role assignments in DCDTI-STD-001 §4.2.
 for role in "Contributor" "User Access Administrator"; do
   if [[ -z "$(az role assignment list --assignee "$PRINCIPAL_ID" --role "$role" --scope "$SCOPE" --query '[0].id' -o tsv)" ]]; then
-    for i in 1 2 3 4 5; do
+    for i in $(seq 1 20); do
       az role assignment create --assignee-object-id "$PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
         --role "$role" --scope "$SCOPE" -o none && break
-      echo "waiting for the new identity to replicate..."; sleep 15
+      if [[ $i == 20 ]]; then
+        echo "Could not assign '$role' to $ID after 20 attempts. Re-run this script in a few minutes." >&2
+        exit 1
+      fi
+      echo "waiting for the new identity to replicate ($i/20)..."; sleep 30
     done
+    echo "assigned: $role"
   fi
 done
 
