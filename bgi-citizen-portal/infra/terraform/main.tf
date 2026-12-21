@@ -28,6 +28,8 @@ resource "azurerm_subnet" "aks" {
 }
 
 resource "azurerm_container_registry" "this" {
+  count = var.enable_acr ? 1 : 0
+
   name                = local.names.acr
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name

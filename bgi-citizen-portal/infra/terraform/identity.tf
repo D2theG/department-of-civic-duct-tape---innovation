@@ -55,8 +55,8 @@ resource "azurerm_federated_identity_credential" "cicd" {
 
 locals {
   cicd_roles = merge(
+    var.enable_acr ? { acr_push = { scope = azurerm_container_registry.this[0].id, role = "AcrPush" } } : {},
     {
-      acr_push   = { scope = azurerm_container_registry.this.id, role = "AcrPush" }
       aks_user   = { scope = azurerm_kubernetes_cluster.this.id, role = "Azure Kubernetes Service Cluster User Role" }
       aks_writer = { scope = azurerm_kubernetes_cluster.this.id, role = "Azure Kubernetes Service RBAC Writer" }
     },
@@ -85,8 +85,8 @@ locals {
     {
       aks_admin = { scope = azurerm_kubernetes_cluster.this.id, role = "Azure Kubernetes Service RBAC Cluster Admin" }
       aks_user  = { scope = azurerm_kubernetes_cluster.this.id, role = "Azure Kubernetes Service Cluster User Role" }
-      acr_push  = { scope = azurerm_container_registry.this.id, role = "AcrPush" }
     },
+    var.enable_acr ? { acr_push = { scope = azurerm_container_registry.this[0].id, role = "AcrPush" } } : {},
     { for env, _ in local.envs : "blob_${env}" => {
       scope = azurerm_storage_account.dspm[env].id
       role  = "Storage Blob Data Contributor"

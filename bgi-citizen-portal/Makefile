@@ -104,13 +104,19 @@ image-build: $(if $(filter source,$(UPSTREAM_SOURCE)),submodule) ## Build the po
 	  $(if $(EXTRA_CA),--secret id=extra_ca$(comma)src=$(EXTRA_CA)) \
 	  -t $(IMAGE_LOCAL) --load .
 
-image-push: ## Push the built image to the lab ACR and print the IMAGE= to deploy
-	@ACR=$${ACR_LOGIN_SERVER:-$$($(call tf_out,acr_login_server))}; \
-	az acr login --name "$${ACR%%.*}"; \
-	docker tag $(IMAGE_LOCAL) $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
-	docker push $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
-	mkdir -p $(BUILD_DIR); echo "IMAGE=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG)" > $(BUILD_DIR)/image.env; \
-	echo "deploy with: make k8s-deploy-all IMAGE=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG)"
+# IMAGE_REPO pushes to any registry you're logged in to (e.g. the GitLab
+# Container Registry); empty means the lab ACR via az acr login.
+IMAGE_REPO ?=
+
+image-push: ## Push the built image (IMAGE_REPO, else the lab ACR) and print the IMAGE= to deploy
+	@if [[ -n "$(IMAGE_REPO)" ]]; then DEST=$(IMAGE_REPO):$(IMAGE_TAG); \
+	else ACR=$${ACR_LOGIN_SERVER:-$$($(call tf_out,acr_login_server))}; \
+	  [[ -n "$$ACR" && "$$ACR" != null ]] || { echo "no ACR (enable_acr=false): set IMAGE_REPO"; exit 1; }; \
+	  az acr login --name "$${ACR%%.*}"; DEST=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); fi; \
+	docker tag $(IMAGE_LOCAL) $$DEST; \
+	docker push $$DEST; \
+	mkdir -p $(BUILD_DIR); echo "IMAGE=$$DEST" > $(BUILD_DIR)/image.env; \
+	echo "deploy with: make k8s-deploy-all IMAGE=$$DEST"
 
 sbom: $(if $(filter source,$(UPSTREAM_SOURCE)),submodule) ## Export the CycloneDX SBOM to dist/sbom/
 	docker buildx build -f Dockerfile.bgi --build-arg UPSTREAM_SOURCE=$(UPSTREAM_SOURCE) \
@@ -166,6 +172,13 @@ k8s-render: check-owner ## Render build/$(ENV) (ENV=dev|stage|prod)
 	  echo "      - op: replace"; \
 	  echo "        path: /metadata/annotations/azure.workload.identity~1client-id"; \
 	  echo "        value: \"$$CLIENT_ID\""; \
+	  if [[ -n "$(REGISTRY_PULL_USER)" ]]; then \
+	    echo "  - target: { kind: ServiceAccount, name: sa-bgi-citizen-portal-app }"; \
+	    echo "    patch: |-"; \
+	    echo "      - op: add"; \
+	    echo "        path: /imagePullSecrets"; \
+	    echo "        value: [{ name: $(PULL_SECRET_NAME) }]"; \
+	  fi; \
 	  if [[ "$(ENV)" == "dev" ]]; then \
 	    echo "  - target: { kind: Service, name: bgi-citizen-portal }"; \
 	    echo "    patch: |-"; \
@@ -183,6 +196,23 @@ k8s-render: check-owner ## Render build/$(ENV) (ENV=dev|stage|prod)
 	@kubectl kustomize $(BUILD_DIR)/$(ENV) > $(BUILD_DIR)/$(ENV)/rendered.yaml
 	@echo "rendered $(BUILD_DIR)/$(ENV)/rendered.yaml"
 
+# Private registry without AKS-native auth (e.g. GitLab Container Registry):
+# pass REGISTRY_SERVER, REGISTRY_PULL_USER and REGISTRY_PULL_TOKEN (a
+# read_registry deploy token) to create a pull secret in each namespace.
+REGISTRY_SERVER     ?=
+REGISTRY_PULL_USER  ?=
+REGISTRY_PULL_TOKEN ?=
+PULL_SECRET_NAME    := bgi-registry-pull
+
+.PHONY: k8s-pull-secret
+k8s-pull-secret: ## Create the image pull secret in bgi-citizen-portal-$(ENV) (if REGISTRY_PULL_USER is set)
+	@if [[ -z "$(REGISTRY_PULL_USER)" ]]; then exit 0; fi; \
+	kubectl create namespace bgi-citizen-portal-$(ENV) --dry-run=client -o yaml | kubectl apply -f -; \
+	kubectl -n bgi-citizen-portal-$(ENV) create secret docker-registry $(PULL_SECRET_NAME) \
+	  --docker-server="$(REGISTRY_SERVER)" --docker-username="$(REGISTRY_PULL_USER)" \
+	  --docker-password="$$REGISTRY_PULL_TOKEN" --dry-run=client -o yaml | kubectl apply -f - >/dev/null; \
+	echo "pull secret $(PULL_SECRET_NAME) ready in bgi-citizen-portal-$(ENV)"
+
 .PHONY: k8s-dev-secret
 k8s-dev-secret: ## dev only: mount the dev storage account key as a Secret (CNAPP attack path)
 	@SHARED=$$($(call tf_json,k8s_env) | jq -r '.dev.shared_key_enabled'); \
@@ -198,6 +228,7 @@ k8s-dev-secret: ## dev only: mount the dev storage account key as a Secret (CNAP
 .PHONY: k8s-deploy
 k8s-deploy: k8s-render ## Apply build/$(ENV) to the cluster
 	@if [[ "$(ENV)" == "dev" ]]; then $(MAKE) --no-print-directory k8s-dev-secret; fi
+	@$(MAKE) --no-print-directory k8s-pull-secret
 	kubectl apply -f $(BUILD_DIR)/$(ENV)/rendered.yaml
 	kubectl -n bgi-citizen-portal-$(ENV) rollout status deploy/bgi-citizen-portal --timeout=10m
 

@@ -42,6 +42,10 @@ variables:
     "subject":"project_path:${CI_PROJECT_PATH}:ref_type:branch:ref:${CI_DEFAULT_BRANCH}"}]
   # Storage firewalls allow the operator IP (same as the dev LoadBalancer)
   TF_VAR_storage_allowed_ip_ranges: '["${DEV_LB_SOURCE_RANGES}"]'
+  # Tenant policy forces registries private; images go to this project's
+  # GitLab Container Registry instead of ACR (docs/gitlab-cicd.md).
+  TF_VAR_enable_acr: "false"
+  IMAGE_REPO: ${CI_REGISTRY_IMAGE}/bgi-citizen-portal
   # Fast path: reuse the published upstream image (UPSTREAM_SOURCE=source for a full rebuild)
   UPSTREAM_SOURCE: image
 
@@ -113,7 +117,6 @@ apply:
     - |
       {
         echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_client_id)"
-        echo "ACR_LOGIN_SERVER=$(terraform -chdir="$TF_DIR" output -raw acr_login_server)"
       } > build/tf.env
     - cat build/tf.env
   artifacts:
@@ -126,12 +129,15 @@ apply:
     reports:
       dotenv: build/tf.env
 
-# --- build (pipeline identity: AcrPush) + data (IaC identity) ---------------------
+# --- build (GitLab registry, job token) + data (IaC identity) ---------------------
 
 build-image:
   stage: build
-  extends: .azure
-  needs: [apply]
+  # Pushes to the GitLab Container Registry with the job token: no Azure
+  # access needed, so it runs alongside plan/apply.
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $LAB_OWNER
   services:
     - name: docker:27-dind
       alias: docker
@@ -140,10 +146,10 @@ build-image:
     DOCKER_TLS_CERTDIR: ""
   script:
     - ci/install-tools.sh docker
-    - source ci/azure-login.sh "$CICD_CLIENT_ID"
     - until docker info >/dev/null 2>&1; do sleep 2; done
+    - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin "$CI_REGISTRY"
     - make image-build UPSTREAM_SOURCE="$UPSTREAM_SOURCE"
-    - make image-push
+    - make image-push IMAGE_REPO="$IMAGE_REPO"
   artifacts:
     reports:
       dotenv: build/image.env
@@ -189,7 +195,7 @@ deploy:
   resource_group: aks-${LAB_OWNER}
   needs: [apply, build-image]
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES && $REGISTRY_PULL_USER
   environment:
     name: lab/${LAB_OWNER}
   script:
@@ -197,7 +203,8 @@ deploy:
     - source ci/azure-login.sh "$ARM_CLIENT_ID"
     - *tf-init
     - make aks-creds
-    - make k8s-deploy-all IMAGE="$IMAGE" DEV_LB_SOURCE_RANGES="$DEV_LB_SOURCE_RANGES"
+    # REGISTRY_PULL_TOKEN (masked CI/CD variable) is read from the environment.
+    - make k8s-deploy-all IMAGE="$IMAGE" DEV_LB_SOURCE_RANGES="$DEV_LB_SOURCE_RANGES" REGISTRY_SERVER="$CI_REGISTRY" REGISTRY_PULL_USER="$REGISTRY_PULL_USER"
     - make dev-url
 
 # --- teardown --------------------------------------------------------------------

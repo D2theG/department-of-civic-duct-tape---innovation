@@ -15,11 +15,11 @@ output "suffix" {
 }
 
 output "acr_name" {
-  value = azurerm_container_registry.this.name
+  value = one(azurerm_container_registry.this[*].name)
 }
 
 output "acr_login_server" {
-  value = azurerm_container_registry.this.login_server
+  value = one(azurerm_container_registry.this[*].login_server)
 }
 
 output "aks_name" {

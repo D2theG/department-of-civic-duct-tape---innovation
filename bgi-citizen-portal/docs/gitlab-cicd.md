@@ -9,7 +9,7 @@ targets you run locally, so the pipeline and a laptop deploy stay identical.
 | Trigger | Jobs |
 |---|---|
 | Merge request | `validate`: `terraform fmt`/`validate`, Kustomize render of all three overlays, shell syntax. No cloud access. |
-| Push to `main` | `validate` → `plan` → **`apply` (manual)** → `build-image` + `dspm-seed` → `deploy` |
+| Push to `main` | `validate` → `plan` → **`apply` (manual)** → `dspm-seed` → `deploy`; `build-image` runs in parallel from the start |
 | Manual on `main` | `destroy`: namespaces, then `terraform destroy` |
 
 Every Azure job is skipped until the CI/CD variables below exist, so pushes made
@@ -25,7 +25,7 @@ secret is stored anywhere. Both identities trust only
 | Identity | Created by | Roles | Jobs |
 |---|---|---|---|
 | `id-dcdti-{lab_owner}-bgi-cpe-shared-iac-oidc` | `scripts/bootstrap-gitlab-oidc.sh` (once) | Contributor + User Access Administrator on the subscription; through `grant_deployer_roles`, also AKS RBAC Cluster Admin | `plan`, `apply`, `dspm-seed`, `deploy`, `destroy` |
-| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + blob tag writer on the three DSPM accounts | `build-image` |
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | Blob Data Contributor + blob tag writer on the three DSPM accounts; AcrPush when `enable_acr = true` | (reserved; unused while `enable_acr = false`) |
 
 The IaC identity is broad by design: it creates role assignments and the custom
 tag-writer role. That's acceptable in a dedicated lab subscription, and it's a
@@ -64,6 +64,18 @@ Copy Terraform init command*.
 4. Run a pipeline on `main` (*Build > Pipelines > Run pipeline*), review the
    `plan` log, then press play on `apply`.
 
+## Container registry
+
+`build-image` pushes `$CI_REGISTRY_IMAGE/bgi-citizen-portal:sha-<commit>` with
+the job token. `deploy` creates the `bgi-registry-pull` image pull secret in each
+namespace from two CI/CD variables, both Protected (the token also Masked):
+`REGISTRY_PULL_USER` and `REGISTRY_PULL_TOKEN`, a project deploy token with
+`read_registry` scope only (*Settings > Repository > Deploy tokens*, expires
+2027-12-31). `deploy` is skipped until both are set.
+
+To go back to ACR in a tenant that allows it: remove `TF_VAR_enable_acr` and
+`IMAGE_REPO` from `.gitlab-ci.yml`. The kubelet's AcrPull role then handles pulls.
+
 ## Tenant guardrails
 
 Corporate tenants often enforce deny policies and limits that a clean lab
@@ -73,6 +85,7 @@ subscription doesn't have. The stack copes with the common ones:
 |---|---|
 | "Storage accounts should restrict network access" (deny) | Every storage account defaults to **deny**. Allowed: `storage_allowed_ip_ranges` (CI sets it to `DEV_LB_SOURCE_RANGES`), the AKS subnet (service endpoint), and trusted Azure services. Terraform manages storage through ARM only (`features.storage.data_plane_available = false`). |
 | Custom role definition limit reached | `use_custom_blob_tag_role = false` (the default) assigns built-in Storage Blob Data Owner in place of the narrow custom tag-writer role. |
+| Policy forces container registries private (Modify effect); Standard ACR can't be private | CI sets `TF_VAR_enable_acr=false`. Images go to this project's **GitLab Container Registry** (job token push); AKS pulls with a `read_registry` deploy token stored as the `bgi-registry-pull` secret on the portal service account. |
 | VM sizes restricted per subscription | Default node size is `Standard_D4s_v5`. Override with `TF_VAR_aks_node_vm_size`. |
 
 `dspm-seed` runs from a GitLab runner, outside the storage firewalls. It adds

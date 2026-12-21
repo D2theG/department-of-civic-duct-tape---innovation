@@ -127,6 +127,16 @@ variable "storage_allowed_ip_ranges" {
   default     = []
 }
 
+variable "enable_acr" {
+  description = <<-EOT
+    Create the lab ACR. Set false where tenant policy forces registries
+    private (Standard SKU can't be), and use the GitLab Container Registry
+    with an imagePullSecret instead (docs/gitlab-cicd.md).
+  EOT
+  type        = bool
+  default     = true
+}
+
 variable "use_custom_blob_tag_role" {
   description = <<-EOT
     true: create the narrow "DCDTI Blob Index Tag Writer" custom role.

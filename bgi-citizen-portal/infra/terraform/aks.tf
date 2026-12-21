@@ -87,7 +87,9 @@ resource "azurerm_kubernetes_cluster" "this" {
 
 # Nodes pull images from ACR with the kubelet identity.
 resource "azurerm_role_assignment" "aks_acr_pull" {
-  scope                            = azurerm_container_registry.this.id
+  count = var.enable_acr ? 1 : 0
+
+  scope                            = azurerm_container_registry.this[0].id
   role_definition_name             = "AcrPull"
   principal_id                     = azurerm_kubernetes_cluster.this.kubelet_identity[0].object_id
   principal_type                   = "ServicePrincipal"
