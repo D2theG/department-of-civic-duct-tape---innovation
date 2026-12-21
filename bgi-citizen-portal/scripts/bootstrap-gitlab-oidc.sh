@@ -22,7 +22,10 @@ GITLAB_PROJECT="${GITLAB_PROJECT:-dcdti-bgi-citizen-portal-engineering/bgi-citiz
 GITLAB_BRANCH="${GITLAB_BRANCH:-main}"
 LOCATION="${LOCATION:-eastus2}"
 SUBSCRIPTION_ID="${SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
-TENANT_ID="$(az account show --subscription "$SUBSCRIPTION_ID" --query tenantId -o tsv)"
+# Everything below (providers, RG, identity, roles) goes to this subscription.
+az account set --subscription "$SUBSCRIPTION_ID"
+TENANT_ID="$(az account show --query tenantId -o tsv)"
+SUBSCRIPTION_NAME="$(az account show --query name -o tsv)"
 
 [[ "$LAB_OWNER" =~ ^[a-z][a-z0-9-]{0,18}[a-z0-9]$ ]] || { echo "LAB_OWNER must match ^[a-z][a-z0-9-]{0,18}[a-z0-9]\$"; exit 1; }
 
@@ -33,7 +36,8 @@ SUBJECT="project_path:${GITLAB_PROJECT}:ref_type:branch:ref:${GITLAB_BRANCH}"
 TAGS=(org=bgi sub_org=cpe env=prod criticality=high "lab_owner=${LAB_OWNER}"
       app=bgi-citizen-portal sec_plane=cortex-native managed_by=bootstrap-script)
 
-echo "subscription ${SUBSCRIPTION_ID} (tenant ${TENANT_ID})"
+echo "subscription '${SUBSCRIPTION_NAME}' ${SUBSCRIPTION_ID} (tenant ${TENANT_ID})"
+if [[ -t 0 ]]; then read -r -p "Bootstrap this subscription? [y/N] " ok; [[ "$ok" == [yY]* ]] || exit 1; fi
 echo "trusting GitLab subject: ${SUBJECT}"
 
 # A new subscription has most resource providers unregistered.
