@@ -148,19 +148,24 @@ def tape_roll(cx: float, cy: float, R: float, core: float, heart_scale: float,
 </g>'''
 
 
+def roll_with_tail(uid: str) -> str:
+    """The BGI roll with its tape peeling off the bottom and running out to
+    the right, torn at the end. Drawn on the mark's 200×200 grid."""
+    cx, cy, R = 82, 90, 52
+    yt, yb, x1 = cy + R - 20, cy + R + 6, 170
+    torn = " ".join(f"{x1 - (6 if i % 2 else 0)},{yt + i * (yb - yt) / 4:.1f}" for i in range(5))
+    tail = (f'<polygon points="{cx},{yt} {torn} {cx},{yb}" fill="{SILVER}"/>'
+            f'<polygon points="{cx},{yb - 5} {x1 - 4},{yb - 5} {x1 - 6},{yb} {cx},{yb}" fill="{SILVER_DARK}"/>'
+            f'<line x1="{cx + 30}" y1="{yt + 4}" x2="{x1 - 14}" y2="{yt + 4}" stroke="{SILVER_LIGHT}" stroke-width="2.4" stroke-linecap="round"/>')
+    return tail + tape_roll(cx, cy, R, 25, 0.95, uid)
+
+
 def bgi_mark(variant: str) -> str:
     """variant: 'color' (navy disc, for light backgrounds) or 'reversed'
     (no disc, for the navy toolbar). 200×200, no wordmark."""
-    cx, cy, R = 93, 90, 56
-    tail_l, tail_r = cx + R - 27, cx + R
-    tail = (f'<polygon points="{tail_l},{cy} {tail_r},{cy} '
-            f'{zigzag(tail_r, tail_l, 168, 4, 6)}" fill="{SILVER_DARK}"/>'
-            f'<polygon points="{tail_l},{cy} {tail_r - 6},{cy} '
-            f'{tail_r - 6},164 {tail_l},164" fill="{SILVER}"/>')
     ring = f'<circle cx="100" cy="100" r="90" fill="none" stroke="{AMBER}" stroke-width="6"/>'
     disc = f'<circle cx="100" cy="100" r="98" fill="{NAVY}"/>' if variant == "color" else ""
-    body = disc + ring + tail + tape_roll(cx, cy, R, 27, 1.0, variant)
-    return svg(200, 200, body, "Bureau of Good Intentions mark")
+    return svg(200, 200, disc + ring + roll_with_tail(variant), "Bureau of Good Intentions mark")
 
 
 def bgi_favicon() -> str:
@@ -182,10 +187,8 @@ def bgi_seal() -> str:
             + XB.arc("BUREAU OF GOOD INTENTIONS", c, c, 154, 25, WHITE, track=2.2)
             + XB.arc("MEANING WELL SINCE FY 1974", c, c, 174, 19, SILVER_LIGHT, track=2.4, bottom=True)
             + "".join(f'<circle cx="{c + 164 * s}" cy="{c - 4}" r="6" fill="{AMBER}"/>' for s in (-1, 1))
-            + f'<g transform="translate({c - 93 * 1.25} {c - 92 * 1.25}) scale(1.25)">'
-            + f'<polygon points="122,90 149,90 {zigzag(149, 122, 168, 4, 6)}" fill="{SILVER_DARK}"/>'
-            + f'<polygon points="122,90 143,90 143,164 122,164" fill="{SILVER}"/>'
-            + tape_roll(93, 90, 56, 27, 1.0, "seal") + '</g>')
+            + f'<g transform="translate({c - 100 * 1.22} {c - 100 * 1.22}) scale(1.22)">'
+            + roll_with_tail("seal") + '</g>')
     return svg(400, 400, body, "Seal of the Bureau of Good Intentions")
 
 
