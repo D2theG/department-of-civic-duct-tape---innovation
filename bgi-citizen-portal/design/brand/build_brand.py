@@ -217,9 +217,10 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
                         (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]))
         return pts
 
-    spans = [((60, deck_t - 4), (104, 196), (towers[0], top)),
-             ((towers[0], top), (c, 318), (towers[1], top)),
-             ((towers[1], top), (296, 196), (340, deck_t - 4))]
+    roll_y, roll_r = top - 24, 17               # a tape roll crowns each tower
+    spans = [((60, deck_t - 4), (100, 200), (towers[0] - roll_r + 3, roll_y + 6)),
+             ((towers[0] + roll_r - 3, roll_y + 6), (c, 322), (towers[1] - roll_r + 3, roll_y + 6)),
+             ((towers[1] + roll_r - 3, roll_y + 6), (300, 200), (340, deck_t - 4))]
     cable_d = " ".join(f"M{a[0]},{a[1]} Q{m[0]},{m[1]} {b[0]},{b[1]}" for a, m, b in spans)
     hangers = []
     for sp in spans:
@@ -262,7 +263,13 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
 <path d="{cable_d}" fill="none" stroke="{SILVER_DARK}" stroke-width="8.5" stroke-linecap="round"/>
 <path d="{cable_d}" fill="none" stroke="{SILVER}" stroke-width="5.5" stroke-linecap="round"/>
 <path d="{cable_d}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.4" transform="translate(0 -1.2)"/>
-{tape_strip(towers[0], top - 2, 30, 13, 0)}{tape_strip(towers[1], top - 2, 30, 13, 0)}
+{"".join(
+    f'<circle cx="{x}" cy="{roll_y}" r="{roll_r}" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2.2"/>'
+    f'<circle cx="{x}" cy="{roll_y}" r="{roll_r * .72:.1f}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.6" '
+    f'stroke-dasharray="14 60" stroke-dashoffset="34"/>'
+    f'<circle cx="{x}" cy="{roll_y}" r="7.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.4"/>'
+    f'<circle cx="{x}" cy="{roll_y}" r="4" fill="{NAVY}"/>'
+    for x in towers)}
 {water_lines}"""
 
 def dcdti_seal() -> str:
