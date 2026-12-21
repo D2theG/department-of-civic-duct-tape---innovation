@@ -1,4 +1,4 @@
-# BGI / DCDTI brand kit — v0.1 (first pass)
+# BGI / DCDTI brand kit
 
 Everything here is generated: edit `build_brand.py`, then rebuild.
 
@@ -21,7 +21,7 @@ font ships with the assets.
 | `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: an art deco suspension bridge: tape-wrapped tower tops, main cables of tape unrolling from a roll at each deck end |
 | `svg/bgi-welcome-banner.svg` | Welcome banner 1200×300: BGI seal leads, DCDTI signs off small as the parent; shipped as `public/images/bgi-welcome-banner.png` |
 | `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
-| `svg/product-*.svg` | Product art **style samples** (2 of 10), shipped to `public/images/products/` |
+| `svg/product-*.svg` | All 10 catalogue illustrations (flat style, 1350×1500), shipped to `public/images/products/` as 1x/2x/3x AVIF + 300×333 JPG. The tape dispenser exports carry the `OpenSCAD` / `DCDTI-BGI-CPE-CAD` EXIF strings. Drawings live in `products.py` (and the first two in `build_brand.py`). |
 
 ## Concept
 
@@ -52,8 +52,7 @@ All pairs meet WCAG AA. Applied in `overlays/bgi-portal/public/css/bgi-theme.css
 ## Open questions (v0.1 guesses)
 
 1. Palette direction (navy + amber) is a guess.
-2. Product art is flat illustration, not the "product photography" the asset
-   guide describes. Pick one before the other eight are made.
+2. Product art: flat illustration, chosen over product photography.
 3. Both seals say FY 1974 (confirmed); BGI's head start lives in the
    banner stamp.
 4. `bgi-theme.css` selectors have not been checked against a running v20.5 build.

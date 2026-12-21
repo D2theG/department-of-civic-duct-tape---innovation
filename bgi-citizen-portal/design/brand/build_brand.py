@@ -469,6 +469,9 @@ def main() -> None:
         "product-bgi-form-27b6-requisition.svg": product_form_27b6(),
         "product-bgi-hardhat-sticker.svg": product_hardhat(mark_color),
     }
+    from products import PRODUCTS  # imports this module's helpers
+    for base, draw in PRODUCTS.items():
+        files[f"product-{base}.svg"] = draw()
     for name, content in files.items():
         (OUT / name).write_text(content)
         print("wrote", (OUT / name).relative_to(HERE))

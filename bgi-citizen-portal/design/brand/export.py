@@ -24,7 +24,21 @@ KIT = HERE / "export"
 PUBLIC = HERE.parent.parent / "overlays/bgi-portal/public"
 TMP = Path(tempfile.mkdtemp(prefix="bgi-brand-"))
 
-PRODUCTS = ["bgi-form-27b6-requisition", "bgi-hardhat-sticker"]
+PRODUCTS = sorted(p.stem.removeprefix("product-") for p in SVG.glob("product-*.svg"))
+
+# Retrieve Blueprint challenge: these strings must survive in every export of
+# the dispenser image (exifForBlueprintChallenge in bgi-portal.yml).
+EXIF = {"bgi-tape-dispenser-3d": ["OpenSCAD", "DCDTI-BGI-CPE-CAD"]}
+
+
+def exif_for(product: str) -> dict:
+    words = EXIF.get(product)
+    if not words:
+        return {}
+    exif = Image.Exif()
+    exif[0x0131] = words[0]           # Software
+    exif[0x010E] = " ".join(words)    # ImageDescription
+    return {"exif": exif.tobytes()}
 
 
 def render(jobs: list[dict]) -> None:
@@ -69,8 +83,8 @@ def main() -> None:
     for p in PRODUCTS:
         master = Image.open(TMP / f"{p}.png").convert("RGB")
         for tag, size in (("3x", (1350, 1500)), ("2x", (900, 1000)), ("1x", (450, 500))):
-            master.resize(size, Image.LANCZOS).save(out / f"{p}-{tag}.avif", quality=70)
-        master.resize((300, 333), Image.LANCZOS).save(out / f"{p}.jpg", quality=88)
+            master.resize(size, Image.LANCZOS).save(out / f"{p}-{tag}.avif", quality=70, **exif_for(p))
+        master.resize((300, 333), Image.LANCZOS).save(out / f"{p}.jpg", quality=88, **exif_for(p))
 
     for f in sorted([*KIT.glob("*"), *PUBLIC.rglob("*.*")]):
         print(f.relative_to(HERE.parent.parent))
