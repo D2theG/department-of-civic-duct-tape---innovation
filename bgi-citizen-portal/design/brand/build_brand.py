@@ -218,14 +218,16 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
         return pts
 
     roll_y, roll_r = top - 24, 17               # a tape roll crowns each tower
-    spans = [((60, deck_t - 4), (100, 200), (towers[0] - roll_r + 3, roll_y + 6)),
+    anchor_r = 12                              # and anchors each cable end on the deck
+    anchors = ((76, deck_t - anchor_r), (324, deck_t - anchor_r))
+    spans = [(anchors[0], (106, 196), (towers[0] - roll_r + 3, roll_y + 6)),
              ((towers[0] + roll_r - 3, roll_y + 6), (c, 322), (towers[1] - roll_r + 3, roll_y + 6)),
-             ((towers[1] + roll_r - 3, roll_y + 6), (300, 200), (340, deck_t - 4))]
+             ((towers[1] + roll_r - 3, roll_y + 6), (294, 196), anchors[1])]
     cable_d = " ".join(f"M{a[0]},{a[1]} Q{m[0]},{m[1]} {b[0]},{b[1]}" for a, m, b in spans)
     hangers = []
     for sp in spans:
         for x, y in quad(*sp, 14)[1:-1]:
-            if all(abs(x - tx) > 14 for tx in towers) and y < deck_t - 3:
+            if all(abs(x - tx) > 14 for tx in towers) and y < deck_t - 3 and 88 < x < 312:
                 hangers.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x:.1f}" y2="{deck_t}"/>')
 
     rays = "".join(
@@ -270,6 +272,11 @@ def deco_bridge(c: float, stroke: str = NAVY) -> str:
     f'<circle cx="{x}" cy="{roll_y}" r="7.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.4"/>'
     f'<circle cx="{x}" cy="{roll_y}" r="4" fill="{NAVY}"/>'
     for x in towers)}
+{"".join(
+    f'<circle cx="{x}" cy="{y}" r="{anchor_r}" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2"/>'
+    f'<circle cx="{x}" cy="{y}" r="5.5" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="1.2"/>'
+    f'<circle cx="{x}" cy="{y}" r="2.8" fill="{NAVY}"/>'
+    for x, y in anchors)}
 {water_lines}"""
 
 def dcdti_seal() -> str:
