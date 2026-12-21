@@ -71,6 +71,7 @@ def main() -> None:
         jobs.append({"src": f"carousel-{n}.svg", "out": str(TMP / f"carousel-{n}.png"), "w": 1200, "h": 900})
     for p in RECYCLE:
         jobs.append({"src": f"recycle-{p}.svg", "out": str(TMP / f"recycle-{p}.png"), "w": 1350, "h": 1500})
+    jobs.append({"src": "bgi-tapie.svg", "out": str(PUBLIC / "images/bgi-tapie.png"), "w": 380, "h": 656})
     jobs.append({"src": "deluxe-blankBoxes.svg", "out": str(PUBLIC / "images/deluxe/blankBoxes.png"), "w": 720, "h": 720})
     render(jobs)
 

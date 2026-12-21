@@ -36,6 +36,9 @@ application:
     pressKitUrl: 'https://bgi.dcdti.gov.example/press'
     nftUrl: 'https://bgi.dcdti.gov.example/commemorative-stamps'
     questionnaireUrl: ~
+  chatBot:
+    name: 'Tapie the Civic Assistant'
+    avatar: bgi-tapie.png                # 380×656 transparent (design/brand/svg/bgi-tapie.svg)
   recyclePage:                           # 'Used Tape Core Return Program' art (images/products/)
     topProductImage: bgi-recycle-tape-cores.jpg
     bottomProductImage: bgi-recycle-core-bin.jpg

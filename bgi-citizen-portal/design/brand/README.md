@@ -25,8 +25,9 @@ font ships with the assets.
 | `svg/carousel-{1..7}.svg` | About-page carousel (4:3), shipped as `public/images/carousel/1.jpg`–`7.jpg` (`5.png`) at 400×300 |
 | `svg/deluxe-blankBoxes.svg` | Deluxe page art, shipped as `public/images/deluxe/blankBoxes.png` (720×720). Navy labels sit exactly where the page draws the logo |
 | `svg/recycle-*.svg` | Recycle page ("Used Tape Core Return Program"), shipped as `public/images/products/bgi-recycle-*.jpg` (300×333) and named in `recyclePage` |
+| `svg/bgi-tapie.svg` | Chatbot avatar "Tapie the Civic Assistant", shipped as `public/images/bgi-tapie.png` (380×656, transparent) |
 
-Scenes, Deluxe and recycle art are drawn in `scenes.py`.
+Scenes, Deluxe, recycle art and Tapie are drawn in `scenes.py`.
 
 ## Concept
 

@@ -476,6 +476,7 @@ def main() -> None:
     for name, draw in scenes.CAROUSEL.items():
         files[f"carousel-{name.split('.')[0]}.svg"] = draw()
     files["deluxe-blankBoxes.svg"] = scenes.deluxe_boxes()
+    files["bgi-tapie.svg"] = scenes.tapie()
     for base, draw in scenes.RECYCLE.items():
         files[f"recycle-{base}.svg"] = draw()
     for name, content in files.items():

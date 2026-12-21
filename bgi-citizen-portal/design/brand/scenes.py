@@ -295,6 +295,37 @@ def recycle_bin() -> str:
 {BOLD.line("CORE RETURN", 675, 1180, 40, SILVER_LIGHT, track=6, anchor="middle")}''', "Tape core return bin")
 
 
+# Chatbot avatar -----------------------------------------------------------------
+def tapie() -> str:
+    """Tapie, the civic assistant: a roll of tape standing on its own tape.
+    Portrait, transparent, 190×328 (exported 2× at 380×656)."""
+    ribbon = ("M146,150 C190,205 168,262 122,258 C84,254 86,212 116,218 "
+              "C156,226 162,300 96,302 L40,302 C18,302 12,282 20,268")
+    return svg(190, 328, f'''
+<ellipse cx="95" cy="312" rx="70" ry="8" fill="#000" opacity=".12"/>
+<path d="{ribbon}" fill="none" stroke="{SILVER_DARK}" stroke-width="24" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="{ribbon}" fill="none" stroke="{SILVER}" stroke-width="19" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="{ribbon}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="3" transform="translate(-2 -4)" opacity=".8"/>
+<polygon points="28.1,276.1 29.6,273.5 27.3,266.4 20.0,268.0 17.7,260.9 10.4,262.5 9.0,265.1" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="2.5" stroke-linejoin="round"/>
+<mask id="tapie-hole" maskUnits="userSpaceOnUse"><rect width="190" height="328" fill="#fff"/>
+  <path d="M0,12 C-4,8.5 -16,1.5 -16,-6 C-16,-12 -11.5,-15.5 -7,-15.5 C-3.5,-15.5 -1.2,-13 0,-10.5 C1.2,-13 3.5,-15.5 7,-15.5 C11.5,-15.5 16,-12 16,-6 C16,1.5 4,8.5 0,12 Z" transform="translate(95 122) scale(.85)" fill="#000"/></mask>
+<g mask="url(#tapie-hole)">
+  <circle cx="95" cy="118" r="72" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="4"/>
+  <circle cx="95" cy="118" r="58" fill="none" stroke="{SILVER_LIGHT}" stroke-width="5" stroke-dasharray="50 400" stroke-dashoffset="200" stroke-linecap="round"/>
+  <circle cx="95" cy="118" r="26" fill="{AMBER}" stroke="{SILVER_DARK}" stroke-width="3"/>
+</g>
+<g>
+  <ellipse cx="68" cy="70" rx="13" ry="16" fill="#FFFFFF" stroke="{NAVY}" stroke-width="2.5"/>
+  <ellipse cx="122" cy="70" rx="13" ry="16" fill="#FFFFFF" stroke="{NAVY}" stroke-width="2.5"/>
+  <circle cx="65" cy="73" r="6.5" fill="{NAVY}"/><circle cx="119" cy="73" r="6.5" fill="{NAVY}"/>
+  <circle cx="63" cy="70" r="2.2" fill="#FFFFFF"/><circle cx="117" cy="70" r="2.2" fill="#FFFFFF"/>
+  <path d="M54,46 q12,-8 26,-2" fill="none" stroke="{NAVY}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110,44 q14,-6 26,4" fill="none" stroke="{NAVY}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M74,160 q21,18 42,0" fill="none" stroke="{NAVY}" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="52" cy="150" r="7" fill="#E9A0A0" opacity=".6"/><circle cx="138" cy="150" r="7" fill="#E9A0A0" opacity=".6"/>
+</g>''', "Tapie the Civic Assistant")
+
+
 CAROUSEL = {"1.jpg": c1_taped_sign, "2.jpg": c2_pothole, "3.jpg": c3_form_stacks,
             "4.jpg": c4_supply_closet, "5.png": c5_headquarters, "6.jpg": c6_service_counter,
             "7.jpg": c7_bridge_dusk}
