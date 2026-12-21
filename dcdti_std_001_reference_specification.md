@@ -29,6 +29,8 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 
 ### 1.2 Canonical Directory Test Personas (Simulated Agency Accounts)
 
+*Placeholder notice: the display names, UPNs and the `dcdti.gov.example` domain below are placeholders. The lab will use the pre-staged users of a Microsoft 365 E5 developer sandbox tenant; each persona role here will be mapped to one of those sandbox users (and the sandbox's own domain) once the tenant is provisioned. The roles, `org` / `sub_org` attributes and group memberships are the binding part of this table.*
+
 *Note: In a shared multi-operator Entra ID lab tenant, simulated UPNs may optionally include the deployer slug (`{persona}.{lab_owner}@dcdti.gov.example`) and carry `DCDTI_Gov.identity_class = "simulated-persona"`, distinguishing them from real human lab operators (`real-lab-operator`).*
 
 | Display Name | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
@@ -125,6 +127,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **`grp-dcdti-ocio-cso-shared-secops`** | Security Group | `ocio` / `cso` | Multi-Cloud | Azure `Security Reader`, AWS `SecurityAudit`, GCP `roles/iam.securityReviewer` | Cluster-wide `view` across clouds | Global XSIAM / Cortex Cloud / Prisma Bridging Admin |
 | **`id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc`** | Managed Identity | `bgi` / `cpe` | Azure (`shared`) | `AcrPush`, AKS deploy, Terraform state contributor on owner RG | OIDC deploy binding | CI/CD Scanner API Identity |
 | **`id-dcdti-{lab_owner}-bgi-cpe-dev-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`dev`) | Over-scoped `Storage Blob Data Contributor` on `stbgicpedev*` *(CNAPP attack path)* | Bound to `sa-bgi-citizen-portal-app` (`dev`) | Monitored Non-Human Workload Identity |
+| **`id-dcdti-{lab_owner}-bgi-cpe-stage-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`stage`) | `Storage Blob Data Reader` on `stbgicpestage*` | Bound to `sa-bgi-citizen-portal-app` (`stage`) | Scoped Non-Human Workload Identity |
 | **`id-dcdti-{lab_owner}-bgi-cpe-prod-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`prod`) | Least-privilege / zero direct Blob write access | Bound to `sa-bgi-citizen-portal-app` (`prod`) | Hardened Non-Human Workload Baseline |
 | **`rule-cortex-xsiam-listen`** | Event Hub SAS Authorization Rule (Listen-only) | `ocio` / `cso` | Azure (`shared`) | `Listen` on `evhns-dcdti-{lab_owner}-xsiam-{suffix}`; its connection string is entered in the XSIAM Event Hub collector and never committed to source | None | Cortex XSIAM Event Hub Ingestion Credential |
 
@@ -170,7 +173,8 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **Shared** | Virtual Network & AKS Subnet | `vnet-dcdti-{lab_owner}-bgi-cpe` (`10.42.0.0/16`) / `snet-aks-workloads` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | Hosts AKS Azure CNI + Cilium pod/node networking |
 | **Shared** | Container Registry (ACR) | `acrdcdtibgi{suffix}` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `Standard` SKU (`17` chars); `admin_enabled` toggled by `var.enable_cspm_misconfigs` |
 | **Shared** | AKS Cluster & Node Pool | `aks-dcdti-{lab_owner}-bgi` (DNS: `bgi-{lab_owner}`) / `systempool` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | OIDC Issuer + Workload Identity; Azure CNI + Cilium; VMSS `tags` & `node_labels` synced |
-| **Shared** | Event Hub Namespace & Hub | `evhns-dcdti-{lab_owner}-xsiam-{suffix}` / `evh-xsiam-cloud-logs` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `4` partitions, consumer group `cg-cortex-xsiam`; receives AKS audit and Blob data-plane logs; XSIAM reads via listen-only SAS connection string (`rule-cortex-xsiam-listen`) |
+| **Shared** | Event Hub Namespace & Hub | `evhns-dcdti-{lab_owner}-xsiam-{suffix}` / `evh-xsiam-cloud-logs` | `ocio` / `cso` / `prod` / `high` / `{lab_owner}` | `4` partitions, consumer group `cg-cortex-xsiam`; receives AKS audit and Blob data-plane logs; XSIAM reads via listen-only SAS connection string (`rule-cortex-xsiam-listen`); `app = xsiam-telemetry`, `data_class = audit-telemetry` |
+| **Shared** | XSIAM Checkpoint Storage Account | `stdcdtixsiam{suffix}` | `ocio` / `cso` / `prod` / `high` / `{lab_owner}` | Consumer-offset checkpoints for the XSIAM Event Hub collector (optional); `app = xsiam-telemetry`, `data_class = audit-telemetry` |
 | **Shared** | Azure Policy Assignments | `audit-tag-{org\|sub_org\|env\|criticality\|lab_owner}` | N/A (RG Policy Assignment) | Audits all 5 required tags on `rg-dcdti-{lab_owner}-bgi-cpe-{region}` (`enforce = false`) |
 | **Shared** | Logging K8s Namespace | `xsiam-logging` (`DaemonSet/fluent-bit-xsiam`) | `ocio` / `cso` / `prod` / `high` / `{lab_owner}` | Tails `*bgi-citizen-portal*.log`, lifts all 5 pod labels, posts `json_lines` to XSIAM HTTP Collector |
 | **Dev** | AKS Namespace & Workload | `bgi-citizen-portal-dev` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` | Public LoadBalancer + over-scoped Workload Identity / Secret for CNAPP toxic-combo attack path |
