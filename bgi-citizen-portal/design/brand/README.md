@@ -18,7 +18,7 @@ font ships with the assets.
 | `svg/bgi-mark-reversed.svg`, `export/bgi-mark-reversed-{180,600}.png` | BGI mark on the navy toolbar; shipped as `public/images/bgi-seal.png` |
 | `svg/bgi-favicon.svg` | Simplified glyph; shipped as `public/bgi-favicon.ico` (16/32/48/64) |
 | `svg/bgi-seal-full.svg`, `export/bgi-seal-full-600.png` | Lettered BGI seal ("Meaning Well Since FY 1974") for About page, print, stickers |
-| `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: a stone arch bridge whose missing span is duct tape |
+| `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: an art deco suspension bridge hung from duct-tape cables, sunburst behind |
 | `svg/dcdti-banner.svg` | Welcome banner 1200×300; shipped as `public/images/dcdti-banner.png` |
 | `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
 | `svg/product-*.svg` | Product art **style samples** (2 of 10), shipped to `public/images/products/` |
@@ -28,8 +28,8 @@ font ships with the assets.
 - **BGI:** a roll of civic tape whose core hole is a heart. Good intentions,
   literally at the centre of the work. No wordmark, so it sits beside the
   "BGI Citizen Portal" text in the navbar.
-- **DCDTI:** a stone arch bridge whose missing centre span is a length of
-  duct tape, from the mission to bridge "yesterday's infrastructure with
+- **DCDTI:** an art deco suspension bridge whose main cables are duct tape,
+  with a deco sunburst behind it, from the mission to bridge "yesterday's infrastructure with
   tomorrow's mandates" (and the pothole *bridging* permits).
 - **BGI first:** the welcome banner's stamp reads "EST. 11 MONTHS BEFORE HQ",
   per the BGI charter.

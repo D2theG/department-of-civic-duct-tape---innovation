@@ -202,52 +202,68 @@ def tape_strip(x: float, y: float, length: float, width: float, angle: float) ->
             f'</g>')
 
 
-def bridge(c: float, stroke: str = NAVY) -> str:
-    """A stone arch bridge whose missing centre span is a length of duct tape."""
-    sw = 3
-    deck_t, deck_b = 176, 190
-    lx0, lx1 = 70, 162          # left span
-    rx0, rx1 = 238, 330         # right span
-    base = 272
-    # Each half is a stone arch; the inner edge is broken off.
-    jag_l = f"{lx1},{deck_t} {lx1 - 7},{deck_t + 12} {lx1 + 1},{deck_t + 24} {lx1 - 6},{deck_t + 40} {lx1 - 1},{deck_t + 58} {lx1 - 9},{base}"
-    jag_r = f"{rx0 + 9},{base} {rx0 + 1},{deck_t + 58} {rx0 + 6},{deck_t + 40} {rx0 - 1},{deck_t + 24} {rx0 + 7},{deck_t + 12} {rx0},{deck_t}"
-    left = (f'<path d="M{lx0},{deck_t} L{jag_l.replace(" ", " L")} L134,{base} V230 '
-            f'A28,28 0 0 0 78,230 V{base} H{lx0} Z"/>')
-    right = (f'<path d="M{rx1},{deck_t} V{base} H322 V230 A28,28 0 0 0 266,230 V{base} '
-             f'L{jag_r.replace(" ", " L")} Z"/>')
-    stones = "".join(
-        f'<line x1="{cx + 28 * math.cos(t):.1f}" y1="{230 - 28 * math.sin(t):.1f}" x2="{cx + 40 * math.cos(t):.1f}" '
-        f'y2="{230 - 40 * math.sin(t):.1f}" stroke-width="1.6" opacity=".55"/>'
-        for cx in (106, 294) for t in (0.45, 1.0, 1.57, 2.14, 2.7))
-    courses = (f'<line x1="{lx0}" y1="{deck_b}" x2="{lx1 - 3}" y2="{deck_b}" stroke-width="2"/>'
-               f'<line x1="{rx0 + 3}" y1="{deck_b}" x2="{rx1}" y2="{deck_b}" stroke-width="2"/>')
+def deco_bridge(c: float, stroke: str = NAVY) -> str:
+    """An art deco suspension bridge whose main cables are duct tape,
+    with a deco sunburst rising behind it."""
+    deck_t, deck_b, water = 230, 239, 272
+    top = 126                                  # cable saddle height
+    towers = (142, 258)
 
-    posts = "".join(f'<line x1="{x}" y1="{deck_t}" x2="{x}" y2="{deck_t - 12}" stroke-width="2.4"/>'
-                    for x in (*range(80, 160, 14), *range(248, 330, 14)))
-    rails = (f'<line x1="{lx0}" y1="{deck_t - 12}" x2="{lx1 - 4}" y2="{deck_t - 12}" stroke-width="2.4"/>'
-             f'<line x1="{rx0 + 4}" y1="{deck_t - 12}" x2="{rx1}" y2="{deck_t - 12}" stroke-width="2.4"/>')
-    water = "".join(
-        f'<path d="M{x0},{y} q10,-6 20,0 t20,0 t20,0 t20,0 t20,0 t20,0" fill="none" stroke="{stroke}" stroke-width="2.4" stroke-linecap="round" opacity="{o}"/>'
+    def quad(p0, p1, p2, n):
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            pts.append(((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0],
+                        (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]))
+        return pts
+
+    spans = [((60, deck_t - 4), (104, 196), (towers[0], top)),
+             ((towers[0], top), (c, 318), (towers[1], top)),
+             ((towers[1], top), (296, 196), (340, deck_t - 4))]
+    cable_d = " ".join(f"M{a[0]},{a[1]} Q{m[0]},{m[1]} {b[0]},{b[1]}" for a, m, b in spans)
+    hangers = []
+    for sp in spans:
+        for x, y in quad(*sp, 14)[1:-1]:
+            if all(abs(x - tx) > 14 for tx in towers) and y < deck_t - 3:
+                hangers.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x:.1f}" y2="{deck_t}"/>')
+
+    rays = "".join(
+        f'<line x1="{c}" y1="{deck_t}" x2="{c + 150 * math.cos(math.radians(a)):.1f}" '
+        f'y2="{deck_t - 150 * math.sin(math.radians(a)):.1f}"/>'
+        for a in range(18, 163, 12))
+    sun = (f'<clipPath id="field"><circle cx="{c}" cy="{c}" r="139"/></clipPath>'
+           f'<clipPath id="sky"><rect x="0" y="0" width="400" height="{deck_t}"/></clipPath>'
+           f'<g clip-path="url(#field)"><g clip-path="url(#sky)"><g stroke="{AMBER}" stroke-width="9" opacity=".35">{rays}</g>'
+           f'<circle cx="{c}" cy="{deck_t}" r="44" fill="{AMBER}" opacity=".55"/>'
+           f'<circle cx="{c}" cy="{deck_t}" r="30" fill="{AMBER}" opacity=".7"/></g></g>')
+
+    def tower(x):
+        # Stepped (ziggurat) crown, fluted shaft, two portals.
+        w = 26
+        steps = [(top - 16, 8), (top - 8, 14), (top, 20), (top + 8, w)]
+        crown = "".join(f'<rect x="{x - sw_ / 2}" y="{y}" width="{sw_}" height="{9 if i < 3 else water - y}" />'
+                        for i, (y, sw_) in enumerate(steps))
+        portals = (f'<path d="M{x - 7},{top + 64} v-22 l7,-8 l7,8 v22 z" fill="{PAPER}"/>'
+                   f'<path d="M{x - 7},{deck_t - 4} v-30 l7,-8 l7,8 v30 z" fill="{PAPER}"/>')
+        flutes = (f'<line x1="{x - 9}" y1="{top + 14}" x2="{x - 9}" y2="{water - 4}" stroke-width="1.4" opacity=".6"/>'
+                  f'<line x1="{x + 9}" y1="{top + 14}" x2="{x + 9}" y2="{water - 4}" stroke-width="1.4" opacity=".6"/>')
+        return crown + portals + flutes
+
+    water_lines = "".join(
+        f'<path d="M{x0},{y} q10,-6 20,0 t20,0 t20,0 t20,0 t20,0 t20,0" fill="none" stroke="{stroke}" '
+        f'stroke-width="2.4" stroke-linecap="round" opacity="{o}"/>'
         for x0, y, o in ((80, 284, 1), (200, 284, 1), (140, 298, .55)))
-    # The tape span: sags a little between the broken ends, torn at both ends.
-    tape = (f'<path d="M{lx1 - 22},{deck_t + 2} Q{c},{deck_t + 22} {rx0 + 22},{deck_t + 2}" fill="none" '
-            f'stroke="{SILVER_DARK}" stroke-width="19" stroke-linecap="butt"/>'
-            f'<path d="M{lx1 - 22},{deck_t + 2} Q{c},{deck_t + 22} {rx0 + 22},{deck_t + 2}" fill="none" '
-            f'stroke="{SILVER}" stroke-width="15" stroke-linecap="butt"/>'
-            f'<path d="M{lx1 - 18},{deck_t - 1} Q{c},{deck_t + 18} {rx0 + 18},{deck_t - 1}" fill="none" '
-            f'stroke="{SILVER_LIGHT}" stroke-width="2.4"/>')
     return f"""
-<g stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" fill="{MARBLE}">
-  {left}{right}
-</g>
-<g stroke="{stroke}">{stones}{courses}</g>
-<g stroke="{stroke}" stroke-linecap="round">{posts}{rails}</g>
-{water}
-{tape}
-{tape_strip(lx1 - 8, deck_t + 8, 40, 16, -62)}
-{tape_strip(rx0 + 8, deck_t + 8, 40, 16, 62)}"""
-
+{sun}
+<g stroke="{stroke}" stroke-width="1.6" opacity=".8">{"".join(hangers)}</g>
+<g stroke="{stroke}" stroke-width="3" stroke-linejoin="round" fill="{MARBLE}">{tower(towers[0])}{tower(towers[1])}</g>
+<rect x="56" y="{deck_t}" width="288" height="{deck_b - deck_t}" fill="{NAVY}"/>
+<line x1="56" y1="{deck_b + 4}" x2="344" y2="{deck_b + 4}" stroke="{stroke}" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="{cable_d}" fill="none" stroke="{SILVER_DARK}" stroke-width="8.5" stroke-linecap="round"/>
+<path d="{cable_d}" fill="none" stroke="{SILVER}" stroke-width="5.5" stroke-linecap="round"/>
+<path d="{cable_d}" fill="none" stroke="{SILVER_LIGHT}" stroke-width="1.4" transform="translate(0 -1.2)"/>
+{tape_strip(towers[0], top - 2, 30, 13, 0)}{tape_strip(towers[1], top - 2, 30, 13, 0)}
+{water_lines}"""
 
 def dcdti_seal() -> str:
     c = 200
@@ -259,7 +275,7 @@ def dcdti_seal() -> str:
             + XB.arc("DEPARTMENT OF CIVIC DUCT TAPE", c, c, 157, 22.5, WHITE, track=1.4)
             + XB.arc("& INNOVATION · EST. FY 1974", c, c, 176, 19, SILVER_LIGHT, track=2.2, bottom=True)
             + roll_dot(c - 166) + roll_dot(c + 166)
-            + bridge(c)
+            + deco_bridge(c)
             + BOLD.line("ONE ROLL AT A TIME", c, c + 121, 11.5, NAVY, track=1.6, anchor="middle"))
     return svg(400, 400, body, "Seal of the Department of Civic Duct Tape and Innovation")
 
