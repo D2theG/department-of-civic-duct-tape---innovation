@@ -2,10 +2,90 @@
  * BGI Citizen Portal theme overrides (mechanism C in docs/branding-asset-guide.md).
  *
  * Linked from index.html by Dockerfile.bgi, after the Angular Material
- * stylesheet. Placeholder only: fill in the designer's palette, e.g.
- *
- *   :root { --bgi-primary: #......; --bgi-accent: #......; }
- *   mat-toolbar.mat-primary { background: var(--bgi-primary); color: ...; }
- *   .cc-window { background: ...; color: ...; }    cookie-consent banner
- *   .cc-btn    { background: ...; color: ...; }
+ * stylesheet, on top of the `blue-lightblue` preset. Palette and contrast
+ * ratios: design/brand/palette.md. First pass (v0.1): the selectors still
+ * need checking against a running v20.5 build.
  */
+
+:root {
+  --bgi-navy: #1E3A5F;        /* Bureau Navy: primary, toolbar */
+  --bgi-navy-deep: #142942;
+  --bgi-amber: #F2B33D;       /* Permit Amber: accent */
+  --bgi-red: #B3261E;         /* Red Tape: warn */
+  --bgi-silver: #B9C0C8;      /* Tape Silver */
+  --bgi-silver-light: #DDE2E7;
+  --bgi-paper: #F7F2E6;       /* Carbon Paper */
+  --bgi-ink: #1B1F24;
+  --bgi-link: #1D5FA8;
+
+  /* Angular Material 3 system tokens, for components that read them */
+  --mat-sys-primary: var(--bgi-navy);
+  --mat-sys-on-primary: #FFFFFF;
+  --mat-sys-secondary: var(--bgi-amber);
+  --mat-sys-on-secondary: var(--bgi-ink);
+  --mat-sys-error: var(--bgi-red);
+  --mat-sys-on-error: #FFFFFF;
+}
+
+/* Toolbar: white on Bureau Navy, 11.5:1 */
+mat-toolbar.mat-primary,
+.mat-toolbar.mat-primary {
+  background: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid var(--bgi-amber);
+}
+
+/* Buttons and chips by role */
+.mat-primary.mat-mdc-raised-button,
+.mat-primary.mat-mdc-unelevated-button,
+.mat-mdc-raised-button.mat-primary,
+.mat-mdc-fab.mat-primary,
+.mat-mdc-mini-fab.mat-primary {
+  background-color: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+}
+
+/* Accent: ink on Permit Amber, 8.9:1 */
+.mat-accent.mat-mdc-raised-button,
+.mat-accent.mat-mdc-unelevated-button,
+.mat-mdc-fab.mat-accent,
+.mat-mdc-mini-fab.mat-accent {
+  background-color: var(--bgi-amber) !important;
+  color: var(--bgi-ink) !important;
+}
+
+/* Warn: white on Red Tape, 6.5:1 */
+.mat-warn.mat-mdc-raised-button,
+.mat-warn.mat-mdc-unelevated-button {
+  background-color: var(--bgi-red) !important;
+  color: #FFFFFF !important;
+}
+
+/* Links: 6.5:1 on white, 5.8:1 on Carbon Paper */
+a,
+a:visited {
+  color: var(--bgi-link);
+}
+
+/* Cookie-consent bar: white on navy, amber button with ink text */
+.cc-window,
+.cc-banner {
+  background: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+  border-top: 4px solid var(--bgi-amber);
+}
+.cc-window .cc-link { color: var(--bgi-silver-light) !important; }
+.cc-window .cc-btn,
+.cc-window .cc-dismiss {
+  background: var(--bgi-amber) !important;
+  color: var(--bgi-ink) !important;
+  border-color: var(--bgi-amber) !important;
+}
+
+/* Welcome banner image (dcdti-banner.png) fills the dialog width */
+.mat-mdc-dialog-container img[src*="dcdti-banner"] {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}

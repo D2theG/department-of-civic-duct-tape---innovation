@@ -1,0 +1,59 @@
+# BGI / DCDTI brand kit — v0.1 (first pass)
+
+Everything here is generated: edit `build_brand.py`, then rebuild.
+
+    pip install fonttools pillow        # Pillow >= 11.3 for AVIF
+    python3 design/brand/build_brand.py # svg/   (vector masters, text outlined)
+    python3 design/brand/export.py      # export/ + overlays/bgi-portal/public/
+
+`export.py` renders with Node + Playwright Chromium (`render_svg.js`).
+Lettering is Inter (SIL Open Font License), converted to outlines, so no
+font ships with the assets.
+
+## What's in it
+
+| File | Use |
+| --- | --- |
+| `svg/bgi-mark-color.svg`, `export/bgi-mark-color-{180,600}.png` | BGI mark on light backgrounds |
+| `svg/bgi-mark-reversed.svg`, `export/bgi-mark-reversed-{180,600}.png` | BGI mark on the navy toolbar; shipped as `public/images/bgi-seal.png` |
+| `svg/bgi-favicon.svg` | Simplified glyph; shipped as `public/bgi-favicon.ico` (16/32/48/64) |
+| `svg/bgi-seal-full.svg`, `export/bgi-seal-full-600.png` | Lettered BGI seal ("Meaning Well Since FY 1974") for About page, print, stickers |
+| `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: the marble column held together by an X of tape |
+| `svg/dcdti-banner.svg` | Welcome banner 1200×300; shipped as `public/images/dcdti-banner.png` |
+| `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
+| `svg/product-*.svg` | Product art **style samples** (2 of 10), shipped to `public/images/products/` |
+
+## Concept
+
+- **BGI:** a roll of civic tape whose core hole is a heart. Good intentions,
+  literally at the centre of the work. No wordmark, so it sits beside the
+  "BGI Citizen Portal" text in the navbar.
+- **DCDTI:** from the agency charter, "marble columns look great on
+  postcards, [but] high-tensile adhesive [is] what actually keep[s] things
+  standing": a cracked column held up by an X of tape.
+- Fictional throughout: no eagles, stars, flags or anything modelled on a
+  real seal.
+
+## Palette
+
+| Name | Hex | Role | Contrast |
+| --- | --- | --- | --- |
+| Bureau Navy | `#1E3A5F` | primary, toolbar, cookie bar | white on navy 11.5:1 |
+| Permit Amber | `#F2B33D` | accent, tape core, buttons | ink `#1B1F24` on amber 8.9:1; amber on navy 6.2:1 |
+| Red Tape | `#B3261E` | warn, rubber stamps | white on red 6.5:1 |
+| Tape Silver | `#B9C0C8` (light `#DDE2E7`, dark `#7B8590`) | tape, rules | light silver on navy 8.8:1 |
+| Carbon Paper | `#F7F2E6` | light surfaces, banner | navy on paper 10.3:1 |
+| Link Blue | `#1D5FA8` | links | 6.5:1 on white, 5.8:1 on paper |
+
+All pairs meet WCAG AA. Applied in `overlays/bgi-portal/public/css/bgi-theme.css`.
+
+## Open questions (v0.1 guesses)
+
+1. Palette direction (navy + amber) is a guess.
+2. Product art is flat illustration, not the "product photography" the asset
+   guide describes. Pick one before the other eight are made.
+3. DCDTI founding year: the charter says the Tiger Team was chartered in
+   FY 1974, the same year as BGI's motto. Both seals say FY 1974.
+4. The "SELF-RATIFIED" stamp on the welcome banner is a nod to BGI Policy
+   Directive 74-01; easy to drop.
+5. `bgi-theme.css` selectors have not been checked against a running v20.5 build.

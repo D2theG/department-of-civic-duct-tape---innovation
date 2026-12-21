@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bureau of Good Intentions mark"><title>Bureau of Good Intentions mark</title><circle cx="100" cy="100" r="90" fill="none" stroke="#F2B33D" stroke-width="6"/><polygon points="122,90 149,90 149.0,168.0 142.2,174.0 135.5,168.0 128.8,174.0 122.0,168.0" fill="#7B8590"/><polygon points="122,90 143,90 143,164 122,164" fill="#B9C0C8"/>
+<mask id="hole-reversed" maskUnits="userSpaceOnUse">
+  <rect x="35" y="32" width="116" height="116" fill="#fff"/>
+  <path d="M0,12 C-4,8.5 -16,1.5 -16,-6 C-16,-12 -11.5,-15.5 -7,-15.5 C-3.5,-15.5 -1.2,-13 0,-10.5 C1.2,-13 3.5,-15.5 7,-15.5 C11.5,-15.5 16,-12 16,-6 C16,1.5 4,8.5 0,12 Z" transform="translate(93 91.5) scale(1.0)" fill="#000"/>
+</mask>
+<g mask="url(#hole-reversed)">
+  <circle cx="93" cy="90" r="56" fill="#B9C0C8"/>
+  <circle cx="93" cy="90" r="44.800000000000004" fill="none" stroke="#DDE2E7" stroke-width="3.92"
+          stroke-dasharray="70.0 224.0" stroke-dashoffset="159.6" stroke-linecap="round"/>
+  <circle cx="93" cy="90" r="34.72" fill="none" stroke="#DDE2E7" stroke-width="2.24"
+          stroke-dasharray="33.6 224.0" stroke-dashoffset="128.8" stroke-linecap="round"/>
+  <circle cx="93" cy="90" r="54.32" fill="none" stroke="#7B8590" stroke-width="3.36" opacity=".55"/>
+  <circle cx="93" cy="90" r="27" fill="#F2B33D"/>
+  <circle cx="93" cy="90" r="27" fill="none" stroke="#7B8590" stroke-width="2.80" opacity=".6"/>
+</g></svg>
