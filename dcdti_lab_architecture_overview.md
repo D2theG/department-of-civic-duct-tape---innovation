@@ -21,7 +21,7 @@ Built-in multi-operator isolation (`lab_owner`) across all three cloud providers
 
 | Security Domain | Enterprise Multi-Cloud Anchor (AWS / GCP / Azure) | Primary Demonstration & Validation Outcomes |
 | :--- | :--- | :--- |
-| **Application Security (AppSec)** | Polyglot agency source repositories & pre-production staging endpoints | SAST, SCA, CycloneDX SBOM generation, secret scanning, and DAST / API security testing across Cortex Cloud (and scoped Prisma Cloud AppSec bridging) |
+| **Application Security (AppSec)** | Polyglot agency source repositories & container images | SAST, SCA, CycloneDX SBOM generation, and secret scanning across Cortex Cloud (and scoped Prisma Cloud AppSec bridging) |
 | **CI/CD Pipeline Security** | Portable build orchestrators, multi-cloud IaC (Terraform), and container registries | Pre-merge IaC & manifest scanning, container image scanning/signing, and toggleable warn-vs-block promotion gates |
 | **CSPM & Migration Bridging** | Greenfield & brownfield AWS accounts, GCP projects, and Azure subscriptions | Multi-cloud posture auditing, policy-as-code governance, and **Prisma Cloud → Cortex Cloud** policy migration / feature-parity gap testing |
 | **DSPM** | Multi-cloud object stores & managed databases (S3, GCS, Azure Blob, cloud DBs) | Automated discovery and classification of synthetic citizen and agency records across low-, medium-, and high-criticality tiers |
@@ -89,7 +89,7 @@ Rather than maintaining a brittle fork of an open-source codebase or running an 
 | AKS Namespace | Tag Slice (`env` / `criticality`) | Architectural Role & Security Posture Profile |
 | :--- | :--- | :--- |
 | **`bgi-citizen-portal-dev`** | `dev` / `low` | **Toxic-Combination Sandbox:** Publicly exposed workload with relaxed pod security contexts and mounted cloud credentials to the `dev` citizen filings storage account—illustrating an end-to-end CNAPP attack path from an internet-reachable vulnerable pod to sensitive cloud storage. |
-| **`bgi-citizen-portal-stage`** | `stage` / `medium` | **Pre-Production Verification Gate:** Production-equivalent pod specification exposed internally as the target for automated CI/CD DAST and API security verification prior to production promotion. |
+| **`bgi-citizen-portal-stage`** | `stage` / `medium` | **Pre-Production Staging:** Production-equivalent pod specification reachable only inside the cluster (`ClusterIP`), serving as the final promotion step before `prod`. |
 | **`bgi-citizen-portal-prod`** | `prod` / `high` | **Hardened Runtime Target:** Enforces non-root execution, read-only root filesystem (with ephemeral scratch mounts for logs/data), dropped Linux capabilities, `RuntimeDefault` seccomp, and Cilium East-West network policies—demonstrating defense in depth where infrastructure posture checks pass while Layer-7 application risks still require AppSec and runtime protection. |
 
 ### 4.3 Data Security (DSPM) Layer: Per-Environment Synthetic Azure Blob Storage

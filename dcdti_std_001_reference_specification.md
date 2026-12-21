@@ -34,7 +34,7 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 | Display Name | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Alex Mercer** | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
-| **Samira Patel** | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD DAST gates and compares Prisma/Cortex AppSec PR findings |
+| **Samira Patel** | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD AppSec gates (SAST, SCA, IaC, and image scans) and compares Prisma/Cortex AppSec PR findings |
 | **Milton Waddams** | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
 | **Dana Scully-Tape** | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
 | **Marcus Vance** | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
@@ -175,7 +175,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **Shared** | Logging K8s Namespace | `xsiam-logging` (`DaemonSet/fluent-bit-xsiam`) | `ocio` / `cso` / `prod` / `high` / `{lab_owner}` | Tails `*bgi-citizen-portal*.log`, lifts all 5 pod labels, posts `json_lines` to XSIAM HTTP Collector |
 | **Dev** | AKS Namespace & Workload | `bgi-citizen-portal-dev` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` | Public LoadBalancer + over-scoped Workload Identity / Secret for CNAPP toxic-combo attack path |
 | **Dev** | Azure Storage Account & Blob | `stbgicpedev{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` | `allow_nested_items_to_be_public = true` when misconfigs enabled; seeded with 15-row DSPM fixtures |
-| **Stage** | AKS Namespace & Workload | `bgi-citizen-portal-stage` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `stage` / `medium` / `{lab_owner}` | Internal `ClusterIP` target for automated CI/CD DAST and API scans |
+| **Stage** | AKS Namespace & Workload | `bgi-citizen-portal-stage` (`deploy/bgi-citizen-portal`) | `bgi` / `cpe` / `stage` / `medium` / `{lab_owner}` | Internal `ClusterIP` pre-production target (production-equivalent pod spec) |
 | **Stage** | Azure Storage Account & Blob | `stbgicpestage{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `stage` / `medium` / `{lab_owner}` | `allow_nested_items_to_be_public = false`; seeded with 75-row DSPM fixtures |
 | **Prod** | AKS Namespace & Workload | `bgi-citizen-portal-prod` (`deploy/bgi-citizen-portal`, 2 replicas) | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | Hardened pod securityContext + Cilium `NetworkPolicy` restricting egress & East-West traffic |
 | **Prod** | Azure Storage Account & Blob | `stbgicpeprod{suffix}` / `bgi-citizen-filings` | `bgi` / `cpe` / `prod` / `high` / `{lab_owner}` | `allow_nested_items_to_be_public = false`; seeded with 250-row DSPM fixtures |
@@ -188,7 +188,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **Pod `runAsNonRoot` / `runAsUser`** | Unset in K8s spec *(triggers K8s CSPM finding)* | `runAsNonRoot: true`, `runAsUser: 65532` | `runAsNonRoot: true`, `runAsUser: 65532` |
 | **Root Filesystem (`readOnlyRootFilesystem`)** | `false` (writable container layer) | `true` (`emptyDir` for `/juice-shop/logs` & `data`) | `true` (`emptyDir` for `/juice-shop/logs` & `data`) |
 | **Capabilities & Privilege Escalation** | Default runtime capabilities | `allowPrivilegeEscalation: false`, `drop: ["ALL"]` | `allowPrivilegeEscalation: false`, `drop: ["ALL"]` |
-| **Cilium `NetworkPolicy`** | None (unrestricted Pod egress & East-West traffic) | Default-deny East-West; permits DAST scanner ingress | Strict ingress + restricted egress (DNS/HTTPS only) |
+| **Cilium `NetworkPolicy`** | None (unrestricted Pod egress & East-West traffic) | Default-deny East-West ingress | Strict ingress + restricted egress (DNS/HTTPS only) |
 | **Cloud Storage Credential Exposure** | Over-scoped Workload Identity + mounted K8s `Secret` (`stbgicpedev*`) | Scoped Workload Identity (`stbgicpestage*` read-only) | Least-privilege Workload Identity; zero static secrets |
 | **Storage Public Blob Setting** | `allow_nested_items_to_be_public = true` *(toggleable)* | `false` | `false` |
 

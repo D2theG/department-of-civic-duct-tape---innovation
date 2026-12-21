@@ -18,8 +18,8 @@ resource "azurerm_eventhub_namespace" "xsiam" {
   capacity            = 1
   minimum_tls_version = "1.2"
 
-  # SAS is required by Diagnostic Settings and (today) by most SIEM
-  # Event Hub collectors.
+  # SAS is required by Diagnostic Settings, and the XSIAM Event Hub collector
+  # authenticates with a connection string.
   local_authentication_enabled = true
 
   tags = local.xsiam_tags
@@ -55,7 +55,7 @@ resource "azurerm_eventhub_namespace_authorization_rule" "diagnostics" {
   manage              = true
 }
 
-# Listen-only rule for the XSIAM collector's connection string.
+# Listen-only rule: its connection string is what the XSIAM collector uses.
 resource "azurerm_eventhub_namespace_authorization_rule" "xsiam_listen" {
   count = var.enable_xsiam_eventhub ? 1 : 0
 
@@ -65,26 +65,6 @@ resource "azurerm_eventhub_namespace_authorization_rule" "xsiam_listen" {
   listen              = true
   send                = false
   manage              = false
-}
-
-# Identity named in §4.2. Kept for collectors that support Entra auth; it
-# only helps if the collector can actually assume it (see README open items).
-resource "azurerm_user_assigned_identity" "xsiam_eh" {
-  count = var.enable_xsiam_eventhub ? 1 : 0
-
-  name                = local.names.id_xsiam_eh
-  location            = azurerm_resource_group.this.location
-  resource_group_name = azurerm_resource_group.this.name
-  tags                = module.taxonomy_soc.azure_tags["shared"]
-}
-
-resource "azurerm_role_assignment" "xsiam_eh_receiver" {
-  count = var.enable_xsiam_eventhub ? 1 : 0
-
-  scope                = azurerm_eventhub.cloud_logs[0].id
-  role_definition_name = "Azure Event Hubs Data Receiver"
-  principal_id         = azurerm_user_assigned_identity.xsiam_eh[0].principal_id
-  principal_type       = "ServicePrincipal"
 }
 
 # Checkpoint store for the collector's consumer offsets.

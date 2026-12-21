@@ -38,7 +38,7 @@ bgi-citizen-portal/
 | shared | Azure Policy ×5 | `audit-tag-{org,sub_org,env,criticality,lab_owner}` | built-in *Require a tag on resources*, `enforce = false` |
 | shared | Event Hub | `evhns-dcdti-{lab_owner}-xsiam-{suffix}` / `evh-xsiam-cloud-logs` / `cg-cortex-xsiam` | Standard tier, 4 partitions |
 | shared | Diagnostic settings | AKS `kube-audit-admin`, `guard`; Blob `StorageRead/Write/Delete` ×3 | → Event Hub |
-| shared | Identities | `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc`, `id-dcdti-{lab_owner}-ocio-cso-shared-xsiam-eh` | CI/CD identity uses OIDC only, no secrets |
+| shared | Identity | `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | CI/CD identity uses OIDC only, no secrets |
 | dev/stage/prod | Storage | `stbgicpe{env}{suffix}` / `bgi-citizen-filings` | `data_class=citizen-pii-synthetic` |
 | dev/stage/prod | Pod identity | `id-dcdti-{lab_owner}-bgi-cpe-{env}-portal-pod` | federated to `sa-bgi-citizen-portal-app` in each namespace |
 | dev/stage/prod | Namespace + workload | `bgi-citizen-portal-{env}` | see posture table |
@@ -50,7 +50,7 @@ bgi-citizen-portal/
 | Pod securityContext | none | hardened | hardened |
 | Replicas | 1 | 1 | 2 |
 | Exposure | public LB (source-restricted by default) | ClusterIP | ClusterIP |
-| NetworkPolicy | none | default-deny ingress, allow `dcdti.example/role=dast-scanner` | default-deny all, egress DNS + 443 only |
+| NetworkPolicy | none | default-deny ingress | default-deny all, egress DNS + 443 only |
 | Pod identity → storage | Blob **Data Contributor** on account | Blob Data Reader on account | Blob Data Reader on container only |
 | Static credential | account key Secret mounted (if misconfigs on) | none | none |
 | Storage shared keys | on (if misconfigs on) | off | off |
@@ -99,7 +99,7 @@ when you are not using it.
 
 ```bash
 terraform -chdir=infra/terraform output eventhub
-terraform -chdir=infra/terraform output -raw xsiam_eventhub_connection_string   # listen-only
+terraform -chdir=infra/terraform output -raw xsiam_eventhub_connection_string   # listen-only; paste into the XSIAM Event Hub collector
 terraform -chdir=infra/terraform output -json taxonomy_lookup                  # rows for bgi_taxonomy_lookup
 ```
 

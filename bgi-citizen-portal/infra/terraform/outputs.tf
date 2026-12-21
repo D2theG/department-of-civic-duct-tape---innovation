@@ -68,12 +68,11 @@ output "taxonomy_lookup" {
 
 output "eventhub" {
   value = var.enable_xsiam_eventhub ? {
-    namespace            = azurerm_eventhub_namespace.xsiam[0].name
-    eventhub             = azurerm_eventhub.cloud_logs[0].name
-    consumer_group       = azurerm_eventhub_consumer_group.xsiam[0].name
-    listen_rule_name     = azurerm_eventhub_namespace_authorization_rule.xsiam_listen[0].name
-    checkpoint_storage   = try(azurerm_storage_account.xsiam_checkpoint[0].name, null)
-    receiver_mi_clientid = azurerm_user_assigned_identity.xsiam_eh[0].client_id
+    namespace          = azurerm_eventhub_namespace.xsiam[0].name
+    eventhub           = azurerm_eventhub.cloud_logs[0].name
+    consumer_group     = azurerm_eventhub_consumer_group.xsiam[0].name
+    listen_rule_name   = azurerm_eventhub_namespace_authorization_rule.xsiam_listen[0].name
+    checkpoint_storage = try(azurerm_storage_account.xsiam_checkpoint[0].name, null)
   } : null
 }
 

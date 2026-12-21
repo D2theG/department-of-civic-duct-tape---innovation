@@ -85,7 +85,6 @@ locals {
     evh_cg         = "cg-cortex-xsiam"
     xsiam_ckpt     = "stdcdtixsiam${local.suffix}"
     id_cicd        = "id-dcdti-${local.lo}-bgi-cpe-shared-cicd-oidc"
-    id_xsiam_eh    = "id-dcdti-${local.lo}-ocio-cso-shared-xsiam-eh"
     blob_container = "bgi-citizen-filings"
     k8s_sa         = "sa-${local.app}-app"
     k8s_ns_prefix  = local.app
