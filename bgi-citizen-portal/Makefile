@@ -70,6 +70,43 @@ tf-destroy: check-owner ## Destroy the whole lab stack
 tf-output: ## Show Terraform outputs
 	terraform -chdir=$(TF_DIR) output
 
+# --- Container image -----------------------------------------------------------
+# UPSTREAM_SOURCE=source builds Juice Shop from the submodule (slow, full SBOM
+# fidelity); UPSTREAM_SOURCE=image reuses the published upstream image for the
+# same release (fast, saves CI minutes).
+
+UPSTREAM_SOURCE ?= source
+VCS_REF         ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+IMAGE_TAG       ?= sha-$(VCS_REF)
+IMAGE_LOCAL     := bgi-citizen-portal:$(IMAGE_TAG)
+IMAGE_REPO_PATH := bgi/cpe/bgi-citizen-portal
+
+.PHONY: submodule image-build image-push sbom placeholders
+submodule: ## Fetch the pinned upstream Juice Shop submodule
+	git submodule update --init --depth 1 upstream/juice-shop
+
+image-build: submodule ## Build the portal image (UPSTREAM_SOURCE=source|image)
+	docker buildx build -f Dockerfile.bgi \
+	  --build-arg UPSTREAM_SOURCE=$(UPSTREAM_SOURCE) \
+	  --build-arg LAB_OWNER=$(LAB_OWNER) \
+	  --build-arg VCS_REF=$(VCS_REF) \
+	  --build-arg BUILD_DATE=$$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+	  -t $(IMAGE_LOCAL) --load .
+
+image-push: ## Push the built image to the lab ACR and print the IMAGE= to deploy
+	@ACR=$$($(call tf_out,acr_login_server)); \
+	az acr login --name "$${ACR%%.*}"; \
+	docker tag $(IMAGE_LOCAL) $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
+	docker push $$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG); \
+	echo "deploy with: make k8s-deploy-all IMAGE=$$ACR/$(IMAGE_REPO_PATH):$(IMAGE_TAG)"
+
+sbom: submodule ## Export the CycloneDX SBOM to dist/sbom/
+	docker buildx build -f Dockerfile.bgi --build-arg UPSTREAM_SOURCE=$(UPSTREAM_SOURCE) \
+	  --target sbom --output type=local,dest=dist/sbom .
+
+placeholders: ## Regenerate placeholder art from bgi-portal.yml (needs pillow, pyyaml)
+	python3 scripts/make-placeholders.py
+
 # --- Cluster access ------------------------------------------------------------
 
 .PHONY: aks-creds

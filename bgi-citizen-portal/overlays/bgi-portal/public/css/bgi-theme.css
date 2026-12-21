@@ -1,0 +1,11 @@
+/*
+ * BGI Citizen Portal theme overrides (mechanism C in docs/branding-asset-guide.md).
+ *
+ * Linked from index.html by Dockerfile.bgi, after the Angular Material
+ * stylesheet. Placeholder only: fill in the designer's palette, e.g.
+ *
+ *   :root { --bgi-primary: #......; --bgi-accent: #......; }
+ *   mat-toolbar.mat-primary { background: var(--bgi-primary); color: ...; }
+ *   .cc-window { background: ...; color: ...; }    cookie-consent banner
+ *   .cc-btn    { background: ...; color: ...; }
+ */

@@ -75,6 +75,18 @@ make up LAB_OWNER=jane-doe     # tf init/plan/apply → kubeconfig → dev, stag
 make dev-url
 ```
 
+To deploy the **BGI-branded image** instead of stock Juice Shop:
+
+```bash
+make image-build UPSTREAM_SOURCE=image   # fast: reuses the published upstream image
+make image-push                          # prints the IMAGE=... to deploy
+make k8s-deploy-all IMAGE=<printed value>
+```
+
+`UPSTREAM_SOURCE=source` (the default) builds Juice Shop from the
+`upstream/juice-shop` submodule. That's slower, but the SBOM matches the build
+exactly. `make sbom` exports it to `dist/sbom/`.
+
 Or step by step: `make tf-init tf-plan tf-apply`, `make aks-creds`,
 `make k8s-deploy ENV=dev` (then `stage`, `prod`).
 
@@ -105,7 +117,7 @@ terraform -chdir=infra/terraform output -json taxonomy_lookup                  #
 
 ## Not in this cut (next phases)
 
-1. `upstream/juice-shop` submodule + `overlays/bgi-portal` + `Dockerfile.bgi` + SBOM.
+1. ~~Submodule, overlay, `Dockerfile.bgi`, SBOM~~ (done). Remaining: the designer's final assets.
 2. DSPM fixture seeder (15/75/250 rows, Blob index tags, control file).
 3. `xsiam-logging` namespace + Fluent Bit DaemonSet → XSIAM HTTP collector.
 4. Cortex XDR/XSIAM Kubernetes agent DaemonSet.

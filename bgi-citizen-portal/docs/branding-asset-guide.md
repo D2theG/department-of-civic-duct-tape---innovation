@@ -20,6 +20,11 @@ Suggested split between the two marks:
 - **BGI** (the operating bureau) is the portal's own identity: navbar logo, favicon, chatbot avatar.
 - **DCDTI** (the parent department) appears as the "issuing authority" mark: welcome banner, About page, promotion video end card.
 
+**Placeholders.** Until the designer delivers, the image build fills every
+missing file from `overlays/bgi-portal/placeholders/public/`, which is generated
+by `make placeholders`, so the portal never shows broken images. Final assets
+go in `overlays/bgi-portal/public/` with the same file names and always win.
+
 ## Asset inventory
 
 ### 1. Core identity (highest visibility)

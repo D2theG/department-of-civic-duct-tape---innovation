@@ -1,0 +1,96 @@
+# syntax=docker/dockerfile:1.7
+# =============================================================================
+# bgi-citizen-portal image (DCDTI-STD-001 §4.1, §6.1)
+#
+#   upstream/juice-shop   untouched Git submodule (OWASP Juice Shop v20.5.x)
+#   overlays/bgi-portal   additive BGI layer: config, assets, theme CSS, /ftp memo
+#
+# Two ways to get the upstream app, chosen with --build-arg UPSTREAM_SOURCE:
+#   source (default)  npm ci + Angular build from the submodule. Highest scanner
+#                     fidelity (SBOM from this exact build). Slow (~10-20 min).
+#   image             reuse the published bkimminich/juice-shop image for the same
+#                     commit. Fast; saves CI minutes on gitlab.com Free.
+# Either way the repo still carries the full upstream source and lockfile for
+# SAST / SCA scanning.
+#
+# Build context: bgi-citizen-portal/
+#   docker buildx build -f Dockerfile.bgi --build-arg LAB_OWNER=jane-doe -t bgi-citizen-portal .
+#   docker buildx build -f Dockerfile.bgi --target sbom --output dist/sbom .
+# =============================================================================
+
+ARG NODE_VERSION=24
+ARG UPSTREAM_SOURCE=source
+ARG UPSTREAM_IMAGE=docker.io/bkimminich/juice-shop:v20.5.0
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13
+
+# ---- Path A: build upstream from the submodule (mirrors upstream Dockerfile) ----
+FROM node:${NODE_VERSION} AS upstream-source
+ARG NPM_VERSION=11.19.1
+ARG TYPESCRIPT_VERSION=^6.0.3
+ARG CYCLONEDX_NPM_VERSION=^4.0.0
+WORKDIR /juice-shop
+RUN npm install -g npm@${NPM_VERSION} typescript@${TYPESCRIPT_VERSION} @cyclonedx/cyclonedx-npm@${CYCLONEDX_NPM_VERSION}
+COPY upstream/juice-shop/ ./
+# postinstall installs and builds the Angular frontend, then compiles the server.
+RUN npm ci --omit=dev --no-audit --no-fund \
+ && rm -rf frontend/node_modules frontend/.angular frontend/src/assets \
+ && mkdir -p logs \
+ && rm -f ftp/legal.md i18n/*.json \
+ && npm run sbom
+
+# ---- Path B: published upstream image for the same release ----
+FROM ${UPSTREAM_IMAGE} AS upstream-image
+
+FROM upstream-${UPSTREAM_SOURCE} AS upstream
+
+# ---- BGI overlay (needs a shell; the distroless images have none) ----
+FROM node:${NODE_VERSION}-slim AS overlay
+COPY --from=upstream /juice-shop /juice-shop
+WORKDIR /juice-shop
+COPY overlays/bgi-portal/config/bgi-portal.yml config/bgi-portal.yml
+COPY overlays/bgi-portal/ftp/ ftp/
+COPY overlays/bgi-portal/public/ /tmp/bgi/public/
+COPY overlays/bgi-portal/placeholders/public/ /tmp/bgi/placeholders/
+RUN set -eu; \
+    pub=frontend/dist/frontend/assets/public; \
+    idx=frontend/dist/frontend/index.html; \
+    test -f "$idx"; \
+    # 1. designer deliverables always win; 2. placeholders fill only the gaps
+    cp -a /tmp/bgi/public/. "$pub/"; \
+    cp -an /tmp/bgi/placeholders/. "$pub/"; \
+    rm -rf /tmp/bgi; \
+    # 3. link the theme stylesheet on its own line (Juice Shop's startup
+    #    theme rewrite uses a greedy /".*-theme"/ match per line)
+    if ! grep -q 'bgi-theme.css' "$idx"; then \
+      sed -i 's#</head>#\n<link rel="stylesheet" href="assets/public/css/bgi-theme.css">\n</head>#' "$idx"; \
+    fi; \
+    grep -q 'bgi-theme.css' "$idx"
+
+# SBOM export: docker buildx build --target sbom --output dist/sbom .
+FROM scratch AS sbom
+COPY --from=upstream /juice-shop/bom.json /bgi-citizen-portal-cyclonedx.json
+
+# ---- Runtime ----
+FROM ${RUNTIME_IMAGE} AS runtime
+ARG RUNTIME_IMAGE
+ARG LAB_OWNER=unknown
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
+LABEL org="bgi" \
+      sub_org="cpe" \
+      app="bgi-citizen-portal" \
+      lab_owner="${LAB_OWNER}" \
+      managed_by="kustomize" \
+      org.opencontainers.image.title="BGI Citizen Portal" \
+      org.opencontainers.image.description="Department of Civic Duct Tape & Innovation, Bureau of Good Intentions citizen self-service portal (OWASP Juice Shop overlay; deliberately vulnerable)" \
+      org.opencontainers.image.vendor="DCDTI (fictitious)" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.base.name="${RUNTIME_IMAGE}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}"
+WORKDIR /juice-shop
+COPY --from=overlay --chown=65532:0 /juice-shop .
+ENV NODE_ENV=bgi-portal
+USER 65532
+EXPOSE 3000
+CMD ["/juice-shop/build/app.js"]

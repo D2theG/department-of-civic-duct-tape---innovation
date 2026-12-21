@@ -1,0 +1,5 @@
+[submodule "bgi-citizen-portal/upstream/juice-shop"]
+	path = bgi-citizen-portal/upstream/juice-shop
+	url = https://github.com/juice-shop/juice-shop.git
+	shallow = true
+	branch = master
