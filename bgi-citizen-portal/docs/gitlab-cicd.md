@@ -9,7 +9,7 @@ targets you run locally, so the pipeline and a laptop deploy stay identical.
 | Trigger | Jobs |
 |---|---|
 | Merge request | `validate`: `terraform fmt`/`validate`, Kustomize render of all three overlays, shell syntax. No cloud access. |
-| Push to `main` | `validate` → `plan` → **`apply` (manual)** → `image` + `dspm-seed` → `deploy` |
+| Push to `main` | `validate` → `plan` → **`apply` (manual)** → `build-image` + `dspm-seed` → `deploy` |
 | Manual on `main` | `destroy`: namespaces, then `terraform destroy` |
 
 Every Azure job is skipped until the CI/CD variables below exist, so pushes made
@@ -25,7 +25,7 @@ secret is stored anywhere. Both identities trust only
 | Identity | Created by | Roles | Jobs |
 |---|---|---|---|
 | `id-dcdti-{lab_owner}-bgi-cpe-shared-iac-oidc` | `scripts/bootstrap-gitlab-oidc.sh` (once) | Contributor + User Access Administrator on the subscription; through `grant_deployer_roles`, also AKS RBAC Cluster Admin | `plan`, `apply`, `deploy`, `destroy` |
-| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + Blob Index Tag Writer on the three DSPM accounts | `image`, `dspm-seed` |
+| `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | Terraform (`identity.tf`), trust from `TF_VAR_cicd_federated_credentials` | AcrPush, Blob Data Contributor + Blob Index Tag Writer on the three DSPM accounts | `build-image`, `dspm-seed` |
 
 The IaC identity is broad by design: it creates role assignments and the custom
 tag-writer role. That's acceptable in a dedicated lab subscription, and it's a

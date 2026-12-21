@@ -2,7 +2,7 @@
 # BGI Citizen Portal (org:bgi / sub_org:cpe) - GitLab CI/CD (gitlab.com Free)
 #
 #   merge requests : validate only (no cloud access)
-#   main           : validate -> plan -> apply (manual) -> image + DSPM seed -> deploy
+#   main           : validate -> plan -> apply (manual) -> build-image + dspm-seed -> deploy
 #
 # Azure access is keyless: each job exchanges its GitLab OIDC token
 # (id_tokens) for an Entra token through a federated credential that trusts
@@ -123,7 +123,7 @@ apply:
 
 # --- build + data (pipeline identity: AcrPush, Blob Data Contributor) --------------
 
-image:
+build-image:
   stage: build
   extends: .azure
   needs: [apply]
@@ -159,7 +159,7 @@ deploy:
   stage: deploy
   extends: .azure
   resource_group: aks-${LAB_OWNER}
-  needs: [apply, image]
+  needs: [apply, build-image]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES
   environment:
