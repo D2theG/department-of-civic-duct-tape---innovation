@@ -14,7 +14,15 @@ for extra in "$@"; do
     *) echo "unknown tool set: $extra" >&2; exit 2 ;;
   esac
 done
-tdnf -y -q install "${pkgs[@]}" >/dev/null
+# The Azure Linux mirrors occasionally serve stale metadata (bad signature):
+# refresh and retry instead of failing the job.
+for attempt in 1 2 3 4; do
+  tdnf -y -q install "${pkgs[@]}" >/dev/null && break
+  [[ $attempt == 4 ]] && { echo "tdnf install failed after 4 attempts" >&2; exit 1; }
+  echo "tdnf install failed (attempt $attempt), retrying in 20s"
+  tdnf clean all >/dev/null 2>&1 || true
+  sleep 20
+done
 
 if ! command -v terraform >/dev/null; then
   curl -fsSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
