@@ -202,31 +202,51 @@ def tape_strip(x: float, y: float, length: float, width: float, angle: float) ->
             f'</g>')
 
 
-def column(cx: float, top: float, stroke: str = NAVY) -> str:
-    """A marble column with a crack, held together by an X of tape."""
-    sw = 3.2
-    shaft_t, shaft_b = top + 34, top + 160
-    sx0, sx1 = cx - 30, cx + 30
-    flutes = "".join(
-        f'<line x1="{cx + dx}" y1="{shaft_t + 4}" x2="{cx + dx}" y2="{shaft_b - 4}" stroke="{stroke}" stroke-width="1.6" opacity=".55"/>'
-        for dx in (-18, -6, 6, 18))
-    crack = (f'<polyline points="{sx0},{top + 92} {cx - 14},{top + 86} {cx - 4},{top + 98} '
-             f'{cx + 8},{top + 88} {cx + 18},{top + 99} {sx1},{top + 93}" fill="none" '
-             f'stroke="{stroke}" stroke-width="2.6" stroke-linejoin="round"/>')
-    return f'''
+def bridge(c: float, stroke: str = NAVY) -> str:
+    """A stone arch bridge whose missing centre span is a length of duct tape."""
+    sw = 3
+    deck_t, deck_b = 176, 190
+    lx0, lx1 = 70, 162          # left span
+    rx0, rx1 = 238, 330         # right span
+    base = 272
+    # Each half is a stone arch; the inner edge is broken off.
+    jag_l = f"{lx1},{deck_t} {lx1 - 7},{deck_t + 12} {lx1 + 1},{deck_t + 24} {lx1 - 6},{deck_t + 40} {lx1 - 1},{deck_t + 58} {lx1 - 9},{base}"
+    jag_r = f"{rx0 + 9},{base} {rx0 + 1},{deck_t + 58} {rx0 + 6},{deck_t + 40} {rx0 - 1},{deck_t + 24} {rx0 + 7},{deck_t + 12} {rx0},{deck_t}"
+    left = (f'<path d="M{lx0},{deck_t} L{jag_l.replace(" ", " L")} L134,{base} V230 '
+            f'A28,28 0 0 0 78,230 V{base} H{lx0} Z"/>')
+    right = (f'<path d="M{rx1},{deck_t} V{base} H322 V230 A28,28 0 0 0 266,230 V{base} '
+             f'L{jag_r.replace(" ", " L")} Z"/>')
+    stones = "".join(
+        f'<line x1="{cx + 28 * math.cos(t):.1f}" y1="{230 - 28 * math.sin(t):.1f}" x2="{cx + 40 * math.cos(t):.1f}" '
+        f'y2="{230 - 40 * math.sin(t):.1f}" stroke-width="1.6" opacity=".55"/>'
+        for cx in (106, 294) for t in (0.45, 1.0, 1.57, 2.14, 2.7))
+    courses = (f'<line x1="{lx0}" y1="{deck_b}" x2="{lx1 - 3}" y2="{deck_b}" stroke-width="2"/>'
+               f'<line x1="{rx0 + 3}" y1="{deck_b}" x2="{rx1}" y2="{deck_b}" stroke-width="2"/>')
+
+    posts = "".join(f'<line x1="{x}" y1="{deck_t}" x2="{x}" y2="{deck_t - 12}" stroke-width="2.4"/>'
+                    for x in (*range(80, 160, 14), *range(248, 330, 14)))
+    rails = (f'<line x1="{lx0}" y1="{deck_t - 12}" x2="{lx1 - 4}" y2="{deck_t - 12}" stroke-width="2.4"/>'
+             f'<line x1="{rx0 + 4}" y1="{deck_t - 12}" x2="{rx1}" y2="{deck_t - 12}" stroke-width="2.4"/>')
+    water = "".join(
+        f'<path d="M{x0},{y} q10,-6 20,0 t20,0 t20,0 t20,0 t20,0 t20,0" fill="none" stroke="{stroke}" stroke-width="2.4" stroke-linecap="round" opacity="{o}"/>'
+        for x0, y, o in ((80, 284, 1), (200, 284, 1), (140, 298, .55)))
+    # The tape span: sags a little between the broken ends, torn at both ends.
+    tape = (f'<path d="M{lx1 - 22},{deck_t + 2} Q{c},{deck_t + 22} {rx0 + 22},{deck_t + 2}" fill="none" '
+            f'stroke="{SILVER_DARK}" stroke-width="19" stroke-linecap="butt"/>'
+            f'<path d="M{lx1 - 22},{deck_t + 2} Q{c},{deck_t + 22} {rx0 + 22},{deck_t + 2}" fill="none" '
+            f'stroke="{SILVER}" stroke-width="15" stroke-linecap="butt"/>'
+            f'<path d="M{lx1 - 18},{deck_t - 1} Q{c},{deck_t + 18} {rx0 + 18},{deck_t - 1}" fill="none" '
+            f'stroke="{SILVER_LIGHT}" stroke-width="2.4"/>')
+    return f"""
 <g stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" fill="{MARBLE}">
-  <rect x="{cx - 52}" y="{top}" width="104" height="12" rx="2"/>
-  <path d="M{cx - 44},{top + 12} h88 v10 q0,10 -10,10 h-68 q-10,0 -10,-10 z"/>
-  <circle cx="{cx - 40}" cy="{top + 24}" r="7"/>
-  <circle cx="{cx + 40}" cy="{top + 24}" r="7"/>
-  <rect x="{sx0 - 4}" y="{top + 32}" width="68" height="5"/>
-  <rect x="{sx0}" y="{shaft_t + 3}" width="60" height="{shaft_b - shaft_t - 3}"/>
-  <rect x="{sx0 - 6}" y="{shaft_b}" width="72" height="8"/>
-  <rect x="{sx0 - 14}" y="{shaft_b + 8}" width="88" height="10"/>
+  {left}{right}
 </g>
-{flutes}{crack}
-{tape_strip(cx, top + 93, 92, 22, -32)}
-{tape_strip(cx, top + 93, 92, 22, 32)}'''
+<g stroke="{stroke}">{stones}{courses}</g>
+<g stroke="{stroke}" stroke-linecap="round">{posts}{rails}</g>
+{water}
+{tape}
+{tape_strip(lx1 - 8, deck_t + 8, 40, 16, -62)}
+{tape_strip(rx0 + 8, deck_t + 8, 40, 16, 62)}"""
 
 
 def dcdti_seal() -> str:
@@ -239,9 +259,8 @@ def dcdti_seal() -> str:
             + XB.arc("DEPARTMENT OF CIVIC DUCT TAPE", c, c, 157, 22.5, WHITE, track=1.4)
             + XB.arc("& INNOVATION · EST. FY 1974", c, c, 176, 19, SILVER_LIGHT, track=2.2, bottom=True)
             + roll_dot(c - 166) + roll_dot(c + 166)
-            + f'<path d="M{c - 120},{c + 92} h240" stroke="{NAVY}" stroke-width="3"/>'
-            + column(c, 104)
-            + BOLD.line("ONE ROLL AT A TIME", c, c + 112, 11.5, NAVY, track=1.6, anchor="middle"))
+            + bridge(c)
+            + BOLD.line("ONE ROLL AT A TIME", c, c + 121, 11.5, NAVY, track=1.6, anchor="middle"))
     return svg(400, 400, body, "Seal of the Department of Civic Duct Tape and Innovation")
 
 
@@ -278,7 +297,7 @@ def welcome_banner(seal: str) -> str:
             + XB.line("Bureau of Good Intentions", 306, 160, 58, NAVY, track=-0.6)
             + ITAL.line("Holding Modern Governance Together, One Roll at a Time.", 310, 212, 24, SLATE)
             + tape_strip(1150, 30, 190, 40, 38)
-            + stamp("SELF-RATIFIED", 1040, 236, -9, 24))
+            + stamp("EST. 11 MONTHS BEFORE HQ", 1000, 238, -7, 19))
     return svg(W, H, body, "Department of Civic Duct Tape and Innovation: Bureau of Good Intentions")
 
 

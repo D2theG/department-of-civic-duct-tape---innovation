@@ -18,7 +18,7 @@ font ships with the assets.
 | `svg/bgi-mark-reversed.svg`, `export/bgi-mark-reversed-{180,600}.png` | BGI mark on the navy toolbar; shipped as `public/images/bgi-seal.png` |
 | `svg/bgi-favicon.svg` | Simplified glyph; shipped as `public/bgi-favicon.ico` (16/32/48/64) |
 | `svg/bgi-seal-full.svg`, `export/bgi-seal-full-600.png` | Lettered BGI seal ("Meaning Well Since FY 1974") for About page, print, stickers |
-| `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: the marble column held together by an X of tape |
+| `svg/dcdti-seal.svg`, `export/dcdti-seal-600.png` | DCDTI seal: a stone arch bridge whose missing span is duct tape |
 | `svg/dcdti-banner.svg` | Welcome banner 1200×300; shipped as `public/images/dcdti-banner.png` |
 | `svg/dcdti-end-card.svg`, `export/dcdti-end-card-1280x720.png` | Promotion video end card |
 | `svg/product-*.svg` | Product art **style samples** (2 of 10), shipped to `public/images/products/` |
@@ -28,9 +28,11 @@ font ships with the assets.
 - **BGI:** a roll of civic tape whose core hole is a heart. Good intentions,
   literally at the centre of the work. No wordmark, so it sits beside the
   "BGI Citizen Portal" text in the navbar.
-- **DCDTI:** from the agency charter, "marble columns look great on
-  postcards, [but] high-tensile adhesive [is] what actually keep[s] things
-  standing": a cracked column held up by an X of tape.
+- **DCDTI:** a stone arch bridge whose missing centre span is a length of
+  duct tape, from the mission to bridge "yesterday's infrastructure with
+  tomorrow's mandates" (and the pothole *bridging* permits).
+- **BGI first:** the welcome banner's stamp reads "EST. 11 MONTHS BEFORE HQ",
+  per the BGI charter.
 - Fictional throughout: no eagles, stars, flags or anything modelled on a
   real seal.
 
@@ -52,8 +54,6 @@ All pairs meet WCAG AA. Applied in `overlays/bgi-portal/public/css/bgi-theme.css
 1. Palette direction (navy + amber) is a guess.
 2. Product art is flat illustration, not the "product photography" the asset
    guide describes. Pick one before the other eight are made.
-3. DCDTI founding year: the charter says the Tiger Team was chartered in
-   FY 1974, the same year as BGI's motto. Both seals say FY 1974.
-4. The "SELF-RATIFIED" stamp on the welcome banner is a nod to BGI Policy
-   Directive 74-01; easy to drop.
-5. `bgi-theme.css` selectors have not been checked against a running v20.5 build.
+3. Both seals say FY 1974 (confirmed); BGI's head start lives in the
+   banner stamp.
+4. `bgi-theme.css` selectors have not been checked against a running v20.5 build.
