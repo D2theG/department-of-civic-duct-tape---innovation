@@ -75,7 +75,7 @@ The catalogue is defined in `overlays/bgi-portal/config/bgi-portal.yml`: **10 pr
 
 **Related deliverables:**
 - **Optional `bgi-tape-dispenser.stl`:** a printable model of product #2. Until it exists, the config points at upstream's `JuiceShop.stl` so the challenge still works.
-- **Fictitious "leaked memo"** (writing, not art): a short internal BGI recall memo or chat paste naming the dangerous ingredients `exothermic duct mastic` and `omb-recall-99haz`. Players need it to solve challenge #10. Where it gets published is an engineering decision.
+- **Leaked memo for challenge #10:** already written: `overlays/bgi-portal/ftp/bgi-safety-memo-2019-02-99haz.md`, marked as simulated CUI (see `docs/dspm-cui-fixture.md`). No design work is needed; a DCDTI/BGI letterhead PDF version is optional.
 
 | # | Element | Config key / path | Where it appears | Upstream default | Produce | Notes |
 | --- | --- | --- | --- | --- | --- | --- |

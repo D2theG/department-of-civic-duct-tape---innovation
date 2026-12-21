@@ -200,10 +200,10 @@ products:
   # --- 10. Challenge hook: Leaked Unsafe Product -----------------------------------------
   # Juice Shop hides this product automatically (deletedDate 2019-02-01) and
   # appends " (This product is unsafe! We plan to remove it from the stock!)".
-  # The challenge is solved by reporting these keywords through Customer
-  # Feedback. Players can only find them in a "leaked" document, so a
-  # fictitious leak containing them has to be published somewhere players can
-  # reach (see README open items).
+  # Solved when one Customer Feedback/Complaint contains BOTH keywords. They
+  # are leaked in the CUI-marked memo overlays/bgi-portal/ftp/
+  # bgi-safety-memo-2019-02-99haz.md, served at /ftp and also seeded into
+  # dev blob storage for DSPM (docs/dspm-cui-fixture.md).
   - name: 'Form 99-HAZ Self-Heating Pothole Patch Kit (Recalled)'
     description: 'Experimental exothermic resin-and-duct-tape patch kit withdrawn by BGI Safety Memo 2019-02 after spontaneous sidewalk caramelization.'
     price: 64.00
