@@ -76,6 +76,9 @@ tf-output: ## Show Terraform outputs
 # same release (fast, saves CI minutes).
 
 UPSTREAM_SOURCE ?= source
+# Optional CA bundle for TLS-intercepting proxies, e.g. EXTRA_CA=/path/ca.crt
+EXTRA_CA        ?=
+comma           := ,
 VCS_REF         ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 IMAGE_TAG       ?= sha-$(VCS_REF)
 IMAGE_LOCAL     := bgi-citizen-portal:$(IMAGE_TAG)
@@ -91,6 +94,7 @@ image-build: submodule ## Build the portal image (UPSTREAM_SOURCE=source|image)
 	  --build-arg LAB_OWNER=$(LAB_OWNER) \
 	  --build-arg VCS_REF=$(VCS_REF) \
 	  --build-arg BUILD_DATE=$$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+	  $(if $(EXTRA_CA),--secret id=extra_ca$(comma)src=$(EXTRA_CA)) \
 	  -t $(IMAGE_LOCAL) --load .
 
 image-push: ## Push the built image to the lab ACR and print the IMAGE= to deploy
@@ -106,6 +110,20 @@ sbom: submodule ## Export the CycloneDX SBOM to dist/sbom/
 
 placeholders: ## Regenerate placeholder art from bgi-portal.yml (needs pillow, pyyaml)
 	python3 scripts/make-placeholders.py
+
+# --- DSPM fixtures -------------------------------------------------------------
+
+.PHONY: dspm-deps dspm-preview dspm-seed
+dspm-deps: ## Install the seeder's Python dependencies
+	python3 -m pip install -r dspm/requirements.txt
+
+dspm-preview: check-owner ## Write the fixtures locally to build/dspm/ (no Azure)
+	python3 dspm/seed_fixtures.py --lab-owner $(LAB_OWNER) --out $(BUILD_DIR)/dspm
+
+dspm-seed: check-owner ## Upload fixtures + Blob index tags to the dev/stage/prod accounts
+	@mkdir -p $(BUILD_DIR)
+	$(call tf_json,k8s_env) > $(BUILD_DIR)/k8s_env.json
+	python3 dspm/seed_fixtures.py --lab-owner $(LAB_OWNER) --k8s-env $(BUILD_DIR)/k8s_env.json
 
 # --- Cluster access ------------------------------------------------------------
 
@@ -190,7 +208,7 @@ dev-url: ## Print the dev LoadBalancer URL
 # --- One-shot -----------------------------------------------------------------
 
 .PHONY: up down
-up: tf-init tf-plan tf-apply aks-creds k8s-deploy-all ## Everything: infra + all three envs
+up: tf-init tf-plan tf-apply aks-creds dspm-seed k8s-deploy-all ## Everything: infra, DSPM fixtures, all three envs
 down: ## Tear down namespaces, then infra
 	-$(MAKE) --no-print-directory k8s-destroy
 	$(MAKE) --no-print-directory tf-destroy

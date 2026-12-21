@@ -84,8 +84,24 @@ make k8s-deploy-all IMAGE=<printed value>
 ```
 
 `UPSTREAM_SOURCE=source` (the default) builds Juice Shop from the
-`upstream/juice-shop` submodule. That's slower, but the SBOM matches the build
-exactly. `make sbom` exports it to `dist/sbom/`.
+`upstream/juice-shop` submodule. It took about 3 minutes on 4 cores in testing,
+and the SBOM matches the build exactly. `make sbom` exports it to `dist/sbom/`.
+Behind a TLS-intercepting proxy, pass `EXTRA_CA=/path/to/ca-bundle.crt`.
+
+### DSPM fixtures
+
+```bash
+make dspm-deps          # azure-identity, azure-storage-blob
+make dspm-preview       # writes build/dspm/<env>/ locally, no Azure
+make dspm-seed          # uploads to stbgicpe{dev,stage,prod}* with Blob index tags
+```
+
+The data is fictitious and deterministic: `BGI-CID-*` citizen IDs, tax IDs in the
+never-issued `666-` area, Luhn-valid `400000…` test tokens, `@citizen.example`
+addresses and `555-01xx` phone numbers. Rows are 15/75/250 per env. Each env also
+gets a zero-PII control file, and dev gets the CUI-marked memo, tagged
+`data_class=internal`. Setting Blob index tags needs the custom *Blob Index Tag
+Writer* role, which Terraform grants to the deployer and the CI identity.
 
 Or step by step: `make tf-init tf-plan tf-apply`, `make aks-creds`,
 `make k8s-deploy ENV=dev` (then `stage`, `prod`).
@@ -118,7 +134,7 @@ terraform -chdir=infra/terraform output -json taxonomy_lookup                  #
 ## Not in this cut (next phases)
 
 1. ~~Submodule, overlay, `Dockerfile.bgi`, SBOM~~ (done). Remaining: the designer's final assets.
-2. DSPM fixture seeder (15/75/250 rows, Blob index tags, control file).
+2. ~~DSPM fixture seeder~~ (done: `dspm/seed_fixtures.py`, `make dspm-preview` / `make dspm-seed`; part of `make up`).
 3. `xsiam-logging` namespace + Fluent Bit DaemonSet → XSIAM HTTP collector.
 4. Cortex XDR/XSIAM Kubernetes agent DaemonSet.
 5. CI pipeline (GitHub Actions first) using the OIDC identity, plus warn/block gates.

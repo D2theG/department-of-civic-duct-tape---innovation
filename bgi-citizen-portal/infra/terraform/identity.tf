@@ -101,3 +101,42 @@ resource "azurerm_role_assignment" "deployer" {
   role_definition_name = each.value.role
   principal_id         = data.azurerm_client_config.current.object_id
 }
+
+# --- Blob index tag writer (DSPM seeder) -------------------------------------
+# Storage Blob Data Contributor cannot set Blob index tags; that needs the
+# separate tags/write data action. A narrow custom role avoids handing the
+# seeder Storage Blob Data Owner. Role names are tenant-unique, hence the
+# lab_owner + suffix.
+
+resource "azurerm_role_definition" "blob_tag_writer" {
+  name              = "DCDTI Blob Index Tag Writer (${local.lo}-${local.suffix})"
+  scope             = azurerm_resource_group.this.id
+  description       = "Read and write Blob index tags (DSPM fixture seeding). Lab ${local.lo}."
+  assignable_scopes = [azurerm_resource_group.this.id]
+
+  permissions {
+    data_actions = [
+      "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/tags/read",
+      "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/tags/write",
+    ]
+  }
+}
+
+locals {
+  tag_writer_principals = merge(
+    { cicd = azurerm_user_assigned_identity.cicd.principal_id },
+    var.grant_deployer_roles ? { deployer = data.azurerm_client_config.current.object_id } : {}
+  )
+  tag_writer_assignments = {
+    for pair in setproduct(keys(local.tag_writer_principals), keys(local.envs)) :
+    "${pair[0]}_${pair[1]}" => { principal = pair[0], env = pair[1] }
+  }
+}
+
+resource "azurerm_role_assignment" "blob_tag_writer" {
+  for_each = local.tag_writer_assignments
+
+  scope              = azurerm_storage_account.dspm[each.value.env].id
+  role_definition_id = azurerm_role_definition.blob_tag_writer.role_definition_resource_id
+  principal_id       = local.tag_writer_principals[each.value.principal]
+}

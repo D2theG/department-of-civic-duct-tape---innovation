@@ -72,5 +72,5 @@ Expected results:
 
 ## Open items
 
-- `Dockerfile.bgi` (next phase) must copy `overlays/bgi-portal/ftp/*` into `/juice-shop/ftp/`.
-- The DSPM seeder (next phase) uploads the storage copy with the blob index tags above.
+- ~~`Dockerfile.bgi`~~ done: copies `overlays/bgi-portal/ftp/*` into `/juice-shop/ftp/`.
+- ~~DSPM seeder~~ done: `dspm/seed_fixtures.py` uploads the storage copy with the blob index tags above.

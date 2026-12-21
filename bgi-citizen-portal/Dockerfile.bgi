@@ -29,10 +29,17 @@ ARG NPM_VERSION=11.19.1
 ARG TYPESCRIPT_VERSION=^6.0.3
 ARG CYCLONEDX_NPM_VERSION=^4.0.0
 WORKDIR /juice-shop
-RUN npm install -g npm@${NPM_VERSION} typescript@${TYPESCRIPT_VERSION} @cyclonedx/cyclonedx-npm@${CYCLONEDX_NPM_VERSION}
+# Optional extra CA for TLS-intercepting proxies (corporate / sandbox networks):
+#   docker buildx build --secret id=extra_ca,src=/path/to/ca-bundle.crt ...
+# Without the secret these steps behave exactly like upstream's.
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
+    npm install -g npm@${NPM_VERSION} typescript@${TYPESCRIPT_VERSION} @cyclonedx/cyclonedx-npm@${CYCLONEDX_NPM_VERSION}
 COPY upstream/juice-shop/ ./
 # postinstall installs and builds the Angular frontend, then compiles the server.
-RUN npm ci --omit=dev --no-audit --no-fund \
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
+    npm ci --omit=dev --no-audit --no-fund \
  && rm -rf frontend/node_modules frontend/.angular frontend/src/assets \
  && mkdir -p logs \
  && rm -f ftp/legal.md i18n/*.json \
