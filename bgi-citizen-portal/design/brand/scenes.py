@@ -118,6 +118,7 @@ def c3_form_stacks() -> str:
 <rect x="80" y="110" width="220" height="300" fill="#FFFDF7" stroke="#C9C2B2" stroke-width="4"/>
 {BOLD.line("NOW SERVING", 190, 170, 22, SLATE, track=2, anchor="middle")}
 {BLACK.line("27", 190, 330, 140, RED, anchor="middle")}
+{tape_strip(95, 118, 90, 30, -35)}{tape_strip(285, 118, 90, 30, 35)}
 <rect x="0" y="640" width="{W}" height="40" fill="{WOOD_LIGHT}"/>
 <rect x="0" y="680" width="{W}" height="220" fill="{WOOD}"/>
 {stack(380, 626, 30, 0.6)}{stack(650, 626, 38, -0.5)}{stack(920, 626, 20, 0.9)}
@@ -132,21 +133,25 @@ def c3_form_stacks() -> str:
 
 # 4 --------------------------------------------------------------------------
 def c4_supply_closet() -> str:
-    """Shelves of civic tape in the supply closet."""
-    shelves = ""
+    """Shelves of civic tape lying on their sides, the joints taped up."""
+    shelves, joints = "", ""
     for row, y in enumerate((250, 480, 710)):
         shelves += f'<rect x="80" y="{y}" width="1040" height="22" fill="{WOOD_DARK}"/>'
-        for i in range(6 if row != 1 else 5):
-            x = 170 + i * 170 + (85 if row == 1 else 0)
-            shelves += (f'<circle cx="{x}" cy="{y - 72}" r="70" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="4"/>'
-                        f'<circle cx="{x}" cy="{y - 72}" r="52" fill="none" stroke="{SILVER_LIGHT}" stroke-width="5" stroke-dasharray="60 400" stroke-dashoffset="190"/>'
-                        f'<circle cx="{x}" cy="{y - 72}" r="32" fill="{AMBER}"/>'
-                        f'<circle cx="{x}" cy="{y - 72}" r="20" fill="{NAVY_DEEP}"/>')
+        n = 5 if row != 1 else 4
+        for i in range(n):
+            x = 190 + i * 205 + (100 if row == 1 else 0)
+            for k in range(2 if (i + row) % 2 else 3):        # short stacks of rolls
+                shelves += roll_3q(x, y - 40 - k * 52, 78, 34, f"sc{row}{i}{k}")
+        if row != 1:
+            joints += tape_strip(96, y + 10, 70, 30, 52) + tape_strip(1104, y + 10, 70, 30, -52)
+        else:
+            joints += tape_strip(1104, y + 10, 70, 30, -52)
     return scene(f'''
 <rect width="{W}" height="{H}" fill="#2B3A4E"/>
 <rect x="60" y="40" width="1080" height="820" fill="#33455C"/>
 <rect x="60" y="40" width="24" height="820" fill="{WOOD}"/><rect x="1116" y="40" width="24" height="820" fill="{WOOD}"/>
 {shelves}
+{joints}
 <g transform="translate(600 820)">
   <rect x="-290" y="-40" width="580" height="80" rx="8" fill="{PAPER}"/>
   {BOLD.line("SUPPLY CLOSET · NO-YEAR MONEY", 0, 12, 24, NAVY, track=2.5, anchor="middle")}
@@ -191,6 +196,7 @@ def c6_service_counter() -> str:
 <g transform="translate(600 420)">
   <rect x="-120" y="-40" width="240" height="80" rx="8" fill="#FFFDF7"/>
   {BOLD.line("WINDOW CLOSED", 0, 10, 26, RED, track=2, anchor="middle")}
+  {tape_strip(-112, -38, 70, 24, -35)}{tape_strip(112, -38, 70, 24, 35)}
 </g>
 {roll_3q(250, 520, 90, 40, "s1")}
 <g transform="translate(900 540) rotate(-6)">
@@ -205,8 +211,12 @@ def c7_bridge_dusk() -> str:
     return scene(f'''
 <circle cx="600" cy="560" r="190" fill="{AMBER}" opacity=".8"/>
 <rect y="600" width="{W}" height="300" fill="#2E5378"/>
+<path d="M0,470 Q160,440 300,520 Q330,600 300,700 L0,720 Z" fill="#4E6B4F"/>
+<path d="M0,470 Q160,440 300,520 L292,540 Q160,470 0,494 Z" fill="#6F8F62"/>
+<path d="M1200,470 Q1040,440 900,520 Q870,600 900,700 L1200,720 Z" fill="#4E6B4F"/>
+<path d="M1200,470 Q1040,440 900,520 L908,540 Q1040,470 1200,494 Z" fill="#6F8F62"/>
 {"".join(f'<path d="M{x},{y} q20,-10 40,0 t40,0 t40,0" fill="none" stroke="#9FB4CA" stroke-width="4" opacity=".6"/>' for x, y in ((150, 680), (420, 740), (760, 700), (980, 780), (300, 820)))}
-<g transform="translate(600 450) scale(2.6) translate(-200 -200)">
+<g transform="translate(600 440) scale(2.6) translate(-200 -200)">
   {_bridge_only()}
 </g>''', "The duct-tape suspension bridge at dusk", sky=("#3A5F8A", "#F2C77A"))
 
@@ -264,17 +274,25 @@ def recycle_cores() -> str:
 
 def recycle_bin() -> str:
     """Used Tape Core Return Program: the official return bin."""
-    arrows = "".join(
-        f'<g transform="translate(675 860) rotate({a})"><path d="M-30,-150 A150,150 0 0 1 110,-100" fill="none" stroke="{AMBER}" stroke-width="30"/>'
-        f'<polygon points="90,-140 150,-90 80,-70" fill="{AMBER}"/></g>' for a in (0, 120, 240))
+    def arrow(a):
+        # One chasing arrow cut from silver tape: torn tail, cut arrowhead.
+        arc = "M-40,-150 A155,155 0 0 1 100,-112"
+        torn = " ".join(f"{-40 + (7 if i % 2 else 0)},{-174 + i * 12}" for i in range(5))
+        return (f'<g transform="translate(675 850) scale(1.3) rotate({a})">'
+                f'<path d="{arc}" fill="none" stroke="{SILVER_DARK}" stroke-width="54"/>'
+                f'<path d="{arc}" fill="none" stroke="{SILVER}" stroke-width="46"/>'
+                f'<path d="M-30,-160 A165,165 0 0 1 92,-128" fill="none" stroke="{SILVER_LIGHT}" stroke-width="5"/>'
+                f'<polygon points="-50,-180 {torn} -50,-126" fill="{NAVY}"/>'
+                f'<polygon points="84,-170 168,-92 64,-58" fill="{SILVER}" stroke="{SILVER_DARK}" stroke-width="5" stroke-linejoin="round"/>'
+                f'</g>')
+    arrows = "".join(arrow(a) for a in (0, 120, 240))
     return product_stage(f'''
 {shadow(690, 1290, 420, 50)}
 <path d="M360,520 L990,520 L930,1290 L420,1290 Z" fill="{NAVY}"/>
 <rect x="320" y="440" width="710" height="100" rx="16" fill="{NAVY_DEEP}"/>
 <rect x="540" y="470" width="270" height="40" rx="20" fill="#0D1B2E"/>
 {arrows}
-<circle cx="675" cy="860" r="64" fill="{SILVER}"/><circle cx="675" cy="860" r="28" fill="{NAVY}"/>
-{BOLD.line("CORE RETURN", 675, 1140, 40, SILVER_LIGHT, track=6, anchor="middle")}''', "Tape core return bin")
+{BOLD.line("CORE RETURN", 675, 1180, 40, SILVER_LIGHT, track=6, anchor="middle")}''', "Tape core return bin")
 
 
 CAROUSEL = {"1.jpg": c1_taped_sign, "2.jpg": c2_pothole, "3.jpg": c3_form_stacks,
