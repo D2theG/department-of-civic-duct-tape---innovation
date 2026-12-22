@@ -76,8 +76,9 @@ validate:
     - when: on_success
   interruptible: true
   script:
-    - ci/install-tools.sh kube
+    - ci/install-tools.sh kube yor
     - terraform -chdir="$TF_DIR" fmt -check -recursive
+    - make yor-check
     - terraform -chdir="$TF_DIR" init -backend=false -input=false
     - terraform -chdir="$TF_DIR" validate
     - for e in dev stage prod; do kubectl kustomize "k8s/overlays/$e" > /dev/null && echo "k8s/overlays/$e renders"; done

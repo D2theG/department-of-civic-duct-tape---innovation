@@ -8,7 +8,7 @@ targets you run locally, so the pipeline and a laptop deploy stay identical.
 
 | Trigger | Jobs |
 |---|---|
-| Merge request | `validate`: `terraform fmt`/`validate`, Kustomize render of all three overlays, shell syntax. No cloud access. |
+| Merge request | `validate`: `terraform fmt`/`validate`, `make yor-check` (every taggable resource has a `yor_trace`), Kustomize render of all three overlays, shell syntax. No cloud access. |
 | Push to `main` | `validate` → `plan` → **`apply` (manual)** → `dspm-seed` → `deploy`; `build-image` runs in parallel from the start |
 | Manual on `main` | `destroy`: namespaces, then `terraform destroy` |
 
@@ -94,6 +94,35 @@ in `after_script`, which also runs when the job fails.
 
 For XSIAM to read checkpoints, add the collector's egress IPs to
 `storage_allowed_ip_ranges`. The Event Hub itself stays public.
+
+## Yor code-to-cloud tags
+
+Every taggable Terraform resource carries a `yor_trace` tag: a UUID that
+[Yor](https://github.com/bridgecrewio/yor) wrote into the code once. Terraform
+applies it to the deployed resource, and Cortex Cloud matches the cloud tag to
+the block in this repo. The UUID lives in the code, so it stays the same across
+plans, applies and rebuilds.
+
+- **Adding a resource:** run `make yor-tag` and commit the result. Otherwise the
+  `validate` job fails at `make yor-check`. The pipeline never writes to the
+  repo itself.
+- **Only `yor_trace`.** Yor's `git` tag group (`git_last_modified_by` and so on)
+  would put committer e-mail addresses into cloud tags, so it is left out.
+- **`for_each` resources share one trace.** The three DSPM storage accounts and
+  the three portal-pod identities come from one block each, so all three carry
+  the same `yor_trace`. That is what code-to-cloud expects: one block, many
+  resources.
+- **Not taggable in Azure,** so they carry no trace: role assignments and
+  definitions, federated credentials, subnets, Blob containers, Event Hubs,
+  consumer groups and auth rules, diagnostic settings and policy assignments.
+- **Kubernetes workloads.** Yor does not tag Kubernetes manifests (it handles
+  Terraform, CloudFormation and Serverless). The pods are mapped to code through
+  the image built from this repo in the GitLab registry.
+- **Version.** CI installs Yor `0.1.200` from its GitHub release and checks the
+  SHA-256 (`ci/install-tools.sh yor`). That release tries to download whole
+  provider plugins to read their schemas; the Make targets point that one
+  command at a dead local proxy so it falls back to its built-in type list (the
+  same result for azurerm, without about 1 GB of downloads on each run).
 
 ## Notes
 

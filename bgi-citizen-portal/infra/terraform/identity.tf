@@ -10,7 +10,9 @@ resource "azurerm_user_assigned_identity" "portal_pod" {
   name                = "id-dcdti-${local.lo}-bgi-cpe-${each.key}-portal-pod"
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
-  tags                = each.value.tags
+  tags = merge(each.value.tags, {
+    yor_trace = "0d8c8b3a-17f0-4107-b82b-260763a6c9db"
+  })
 }
 
 resource "azurerm_federated_identity_credential" "portal_pod" {
@@ -40,7 +42,9 @@ resource "azurerm_user_assigned_identity" "cicd" {
   name                = local.names.id_cicd
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
-  tags                = local.tags_shared
+  tags = merge(local.tags_shared, {
+    yor_trace = "49ca4752-ae9b-41b2-b058-1d828c9f7f02"
+  })
 }
 
 resource "azurerm_federated_identity_credential" "cicd" {

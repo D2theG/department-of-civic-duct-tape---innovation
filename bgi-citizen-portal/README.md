@@ -106,6 +106,10 @@ Writer* role, which Terraform grants to the deployer and the CI identity.
 Or step by step: `make tf-init tf-plan tf-apply`, `make aks-creds`,
 `make k8s-deploy ENV=dev` (then `stage`, `prod`).
 
+After adding a Terraform resource, run `make yor-tag` so it gets a `yor_trace`
+code-to-cloud tag. CI fails until it has one (see
+[docs/gitlab-cicd.md](docs/gitlab-cicd.md#yor-code-to-cloud-tags)).
+
 Useful knobs (Make variables / `terraform.tfvars`):
 
 | Knob | Default | Effect |

@@ -70,6 +70,31 @@ tf-destroy: check-owner ## Destroy the whole lab stack
 tf-output: ## Show Terraform outputs
 	terraform -chdir=$(TF_DIR) output
 
+# --- Yor code-to-cloud tags ---------------------------------------------------------
+# Yor stamps each taggable resource block with a stable yor_trace UUID, which
+# Terraform then applies to the deployed resource, so Cortex can tie a cloud
+# resource back to the exact block of code. Only yor_trace is used: the git tag
+# group would write committer e-mail addresses into cloud tags.
+# Yor 0.1.x tries to download whole provider plugins from registry.terraform.io
+# to read their schemas; pointing that one command at a dead local proxy makes
+# it fall back to its built-in list of taggable types straight away (same result
+# for azurerm, and no ~1 GB of provider downloads on every CI run).
+YOR      ?= yor
+YOR_ARGS := tag -d $(TF_DIR) --tags yor_trace --tag-groups code2cloud --no-color
+YOR_ENV  := HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9
+
+.PHONY: yor-tag yor-check
+yor-tag: ## Add yor_trace tags to any untagged Terraform resource, then terraform fmt
+	$(YOR_ENV) $(YOR) $(YOR_ARGS) 2>&1 | grep -v 'failed to install provider'
+	terraform -chdir=$(TF_DIR) fmt -recursive
+
+yor-check: ## Fail if a taggable Terraform resource has no yor_trace (run make yor-tag)
+	@mkdir -p $(BUILD_DIR)
+	@$(YOR_ENV) $(YOR) $(YOR_ARGS) --validate > $(BUILD_DIR)/yor-check.log 2>&1 \
+	  || { grep -v 'failed to install provider' $(BUILD_DIR)/yor-check.log; \
+	       echo "Untagged resources found: run 'make yor-tag' and commit the result." >&2; exit 1; }
+	@echo "yor: every taggable resource carries a yor_trace"
+
 # --- Container image -----------------------------------------------------------
 # UPSTREAM_SOURCE=source builds Juice Shop from the submodule (slow, full SBOM
 # fidelity); UPSTREAM_SOURCE=image reuses the published upstream image for the

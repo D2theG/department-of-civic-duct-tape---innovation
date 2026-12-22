@@ -22,7 +22,9 @@ resource "azurerm_eventhub_namespace" "xsiam" {
   # authenticates with a connection string.
   local_authentication_enabled = true
 
-  tags = local.xsiam_tags
+  tags = merge(local.xsiam_tags, {
+    yor_trace = "b510d611-be07-4360-9be9-3a5f314cf971"
+  })
 }
 
 resource "azurerm_eventhub" "cloud_logs" {
@@ -90,7 +92,9 @@ resource "azurerm_storage_account" "xsiam_checkpoint" {
     virtual_network_subnet_ids = [azurerm_subnet.aks.id]
   }
 
-  tags = local.xsiam_tags
+  tags = merge(local.xsiam_tags, {
+    yor_trace = "98e8c5a2-2112-425f-a4ac-28ffb2776f24"
+  })
 }
 
 # --- Diagnostic Settings ----------------------------------------------------

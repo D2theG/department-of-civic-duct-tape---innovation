@@ -74,7 +74,9 @@ resource "azurerm_kubernetes_cluster" "this" {
     outbound_type       = "loadBalancer"
   }
 
-  tags = local.tags_shared
+  tags = merge(local.tags_shared, {
+    yor_trace = "b83585c1-fdeb-4956-a418-159be5a37520"
+  })
 
   lifecycle {
     ignore_changes = [
