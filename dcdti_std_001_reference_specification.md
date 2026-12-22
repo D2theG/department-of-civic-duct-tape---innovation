@@ -29,18 +29,18 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 
 ### 1.2 Canonical Directory Test Personas (Simulated Agency Accounts)
 
-*Placeholder notice: the display names, UPNs and the `dcdti.gov.example` domain below are placeholders. The lab will use the pre-staged users of a Microsoft 365 E5 developer sandbox tenant; each persona role here will be mapped to one of those sandbox users (and the sandbox's own domain) once the tenant is provisioned. The roles, `org` / `sub_org` attributes and group memberships are the binding part of this table.*
+*Sandbox mapping: the lab tenant is a Microsoft 365 E5 developer sandbox. Each persona role below is played by one of its pre-staged users (**Sandbox user** column), who keeps their own name and UPN; the original display names and the `dcdti.gov.example` domain are kept only as role labels. The roles, `org` / `sub_org` attributes and group memberships are the binding part of this table. The full directory mapping and org chart (all sandbox users, titles and managers) live in [`identity/`](identity/README.md).*
 
 *Note: In a shared multi-operator Entra ID lab tenant, simulated UPNs may optionally include the deployer slug (`{persona}.{lab_owner}@dcdti.gov.example`) and carry `DCDTI_Gov.identity_class = "simulated-persona"`, distinguishing them from real human lab operators (`real-lab-operator`).*
 
-| Display Name | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Alex Mercer** | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
-| **Samira Patel** | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD AppSec gates (SAST, SCA, IaC, and image scans) and compares Prisma/Cortex AppSec PR findings |
-| **Milton Waddams** | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
-| **Dana Scully-Tape** | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
-| **Marcus Vance** | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
-| **Elena Rostova** | `e.rostova@...` | `ocio` | `cso` | AWS / GCP / Azure | Lead XSIAM SOC Analyst (`grp-dcdti-ocio-cso-shared-secops`) | Unscoped multi-cloud SOC responder across AWS, GCP, and Azure telemetry |
+| Persona (role label) | Sandbox user | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Alex Mercer** | Johanna Lorenz | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
+| **Samira Patel** | Joni Sherman | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD AppSec gates (SAST, SCA, IaC, and image scans) and compares Prisma/Cortex AppSec PR findings |
+| **Milton Waddams** | Lynne Robbins | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
+| **Dana Scully-Tape** | Pradeep Gupta | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
+| **Marcus Vance** | Henrietta Mueller | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
+| **Elena Rostova** | Alex Wilber | `e.rostova@...` | `ocio` | `cso` | AWS / GCP / Azure | Lead XSIAM SOC Analyst (`grp-dcdti-ocio-cso-shared-secops`) | Unscoped multi-cloud SOC responder across AWS, GCP, and Azure telemetry |
 
 ---
 
@@ -93,7 +93,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | Governance Dimension | Hybrid AD LDAP Attribute | Microsoft Entra ID Property | Entra Custom Security Attribute (`DCDTI_Gov`) | Federated OIDC / SAML Claim | Example (`a.mercer` vs. Real Operator) | Multi-Cloud Security Consumer |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Parent Agency** | `company` | `companyName` | `DCDTI_Gov.agency` | `agency` | `dcdti` | Tenant-wide directory scoping across Azure, AWS, and GCP |
-| **Org (`org`)** | `department` | `department` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `bgi` | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
+| **Org (`org`)** | `department` | `department` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `bgi` (`dcdti` only for the Secretary, above the bureaus) | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
 | **Sub-Org (`sub_org`)** | `division` | `employeeOrgData.division` | `DCDTI_Gov.sub_org` | `sub_org` / `aws:PrincipalTag/sub_org` | `cpe` | Attributes git commits, CLI actions, and K8s RBAC events to sub-org |
 | **Authorized Env Scope** | `extensionAttribute1` | `onPremisesExtensionAttributes.extensionAttribute1` | `DCDTI_Gov.env_scope` | `env_scope` | `["dev","stage"]` | Cloud ABAC storage conditions matching resource `env` tag |
 | **Max Criticality Clearance** | `extensionAttribute2` | `onPremisesExtensionAttributes.extensionAttribute2` | `DCDTI_Gov.max_criticality` | `criticality_max` | `medium` *(JIT to `high`)* | Gates PIM elevation and weights identity blast-radius scoring |
