@@ -5,7 +5,7 @@
 # -----------------------------------------------------------------------------
 
 locals {
-  xsiam_tags = merge(module.taxonomy_soc.azure_tags["shared"], { data_class = "audit-telemetry" })
+  xsiam_tags = merge(module.taxonomy_soc.azure_tags["shared"], { data_class = "audit-telemetry", component = local.component.telemetry })
 }
 
 resource "azurerm_eventhub_namespace" "xsiam" {

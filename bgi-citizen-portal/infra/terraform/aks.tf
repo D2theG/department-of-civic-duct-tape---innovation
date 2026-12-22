@@ -44,7 +44,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     os_sku                      = "AzureLinux"
 
     # VMSS tags and Kubernetes node labels carry the same taxonomy (§6.2).
-    tags        = local.tags_shared
+    tags        = merge(local.tags_shared, { component = local.component.platform })
     node_labels = module.taxonomy.labels["shared"]
 
     upgrade_settings {
@@ -74,7 +74,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     outbound_type       = "loadBalancer"
   }
 
-  tags = merge(local.tags_shared, {
+  tags = merge(local.tags_shared, { component = local.component.platform }, {
     yor_trace = "b83585c1-fdeb-4956-a418-159be5a37520"
   })
 

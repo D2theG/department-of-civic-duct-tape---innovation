@@ -5,7 +5,7 @@
 resource "azurerm_resource_group" "this" {
   name     = local.names.rg
   location = var.location
-  tags = merge(local.tags_shared, {
+  tags = merge(local.tags_shared, { component = local.component.platform }, {
     yor_trace = "e2b6e68f-4c21-4c48-9059-f5621c714fac"
   })
 }
@@ -15,7 +15,7 @@ resource "azurerm_virtual_network" "this" {
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
   address_space       = [var.vnet_address_space]
-  tags = merge(local.tags_shared, {
+  tags = merge(local.tags_shared, { component = local.component.platform }, {
     yor_trace = "76eda0a3-9f7d-4a58-978c-69f2c04565f9"
   })
 }
@@ -41,7 +41,7 @@ resource "azurerm_container_registry" "this" {
   admin_enabled       = var.enable_cspm_misconfigs # CSPM finding when true
   # azurerm 5.x defaults this to false, which Standard does not support.
   public_network_access_enabled = true
-  tags = merge(local.tags_shared, {
+  tags = merge(local.tags_shared, { component = local.component.platform }, {
     yor_trace = "0b6ab908-97dd-414c-a41e-9ec9d0ddd6e7"
   })
 }

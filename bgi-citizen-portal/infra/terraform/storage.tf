@@ -32,7 +32,7 @@ resource "azurerm_storage_account" "dspm" {
     virtual_network_subnet_ids = [azurerm_subnet.aks.id]
   }
 
-  tags = merge(each.value.tags, { data_class = "citizen-pii-synthetic" }, {
+  tags = merge(each.value.tags, { data_class = "citizen-pii-synthetic", component = local.component.data_store }, {
     yor_trace = "e0786b7d-1658-40be-bccc-1800243e4608"
   })
 }
