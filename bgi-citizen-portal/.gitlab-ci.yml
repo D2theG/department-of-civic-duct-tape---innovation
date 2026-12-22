@@ -125,7 +125,7 @@ apply:
       terraform -chdir="$TF_DIR" output -json | jq '{resource_group_name: .resource_group_name.value}' > build/tf-meta.json
     - |
       {
-        echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_client_id)"
+        echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_identity_client_id)"
       } > build/tf.env
     - cat build/tf.env
   artifacts:
