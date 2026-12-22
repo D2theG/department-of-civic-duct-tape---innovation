@@ -16,7 +16,7 @@ Department of Civic Duct Tape & Innovation (DCDTI-STD-001 §1 and §3).
 | Entra ID property | Holds | Values |
 |---|---|---|
 | `companyName` | agency | `dcdti` |
-| `department` | `org` | `bgi`, `bpi`, `ocio`; `dcdti` for the Secretary, who sits above the bureaus |
+| `department` | `org` | `bgi`, `bpi`, `ocio`; `dcdti` for the Secretary and any Secretary's staff (stands in for an Office of the Secretary) |
 | `employeeOrgData.division` | `sub_org` | `cpe`, `rpo`, `oao`, `sle`, `fdo`, `cso`, `plt`; empty for bureau heads |
 | `employeeType` | identity class | `simulated-persona`, or `real-lab-operator` for the lab admin account |
 | `jobTitle` | title | readable |
