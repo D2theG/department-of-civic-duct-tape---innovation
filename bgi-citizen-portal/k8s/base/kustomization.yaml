@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Env-agnostic portal workload. The base is deliberately *permissive* (no pod
+# securityContext): dev uses it as-is, stage/prod add the hardened-pod
+# component. See DCDTI-STD-001 §6.3.
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+
+labels:
+  - pairs:
+      org: bgi
+      sub_org: cpe
+      app.kubernetes.io/name: bgi-citizen-portal
+      app.kubernetes.io/part-of: dcdti
+      managed_by: kustomize
+    includeTemplates: true
+
+# Image is set per overlay (and overridden per operator by the Makefile) so it
+# also reaches the hardened-pod init container added by the component.

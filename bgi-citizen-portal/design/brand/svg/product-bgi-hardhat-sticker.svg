@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1350 1500" width="1350" height="1500" role="img" aria-label="Commemorative hardhat sticker with the BGI mark"><title>Commemorative hardhat sticker with the BGI mark</title>
+<defs>
+  <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+    <stop offset="0" stop-color="#FBF8F1"/><stop offset="1" stop-color="#E6E0D2"/>
+  </radialGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect width="1350" height="1500" fill="url(#bg)"/>
+
+<g>
+  <ellipse cx="695" cy="1050" rx="470" ry="80" fill="#5B4F3A" opacity=".3" filter="url(#soft)"/>
+  <path d="M205,990 q470,-120 940,0 q-10,60 -60,70 q-410,-70 -820,0 q-50,-10 -60,-70 z" fill="#C98A17"/>
+  <path d="M325,960 c-10,-330 150,-470 350,-470 s360,140 350,470 q-350,-90 -700,0 z" fill="#F2B33D"/>
+  <path d="M635,492 q40,-6 80,0 l14,440 q-54,-8 -108,0 z" fill="#FFC85C" opacity=".9"/>
+  <path d="M415,720 c30,-130 110,-200 190,-214" fill="none" stroke="#FFE3A3" stroke-width="22" stroke-linecap="round" opacity=".55"/>
+  <path d="M795,880 l40,-18 M875,820 l26,-30 M465,910 l32,-8" stroke="#B07812" stroke-width="5" stroke-linecap="round"/>
+</g><g transform="translate(695 720) rotate(6)"><circle r="190" fill="#FFFFFF" opacity=".95"/><g transform="translate(-180 -180) scale(1.8)"><circle cx="100" cy="100" r="98" fill="#1E3A5F"/><circle cx="100" cy="100" r="90" fill="none" stroke="#F2B33D" stroke-width="6"/><polygon points="82,122 170,122.0 164,128.5 170,135.0 164,141.5 170,148.0 82,148" fill="#B9C0C8"/><polygon points="82,143 166,143 164,148 82,148" fill="#7B8590"/><line x1="112" y1="126" x2="156" y2="126" stroke="#DDE2E7" stroke-width="2.4" stroke-linecap="round"/>
+<mask id="hole-color" maskUnits="userSpaceOnUse">
+  <rect x="28" y="36" width="108" height="108" fill="#fff"/>
+  <path d="M0,12 C-4,8.5 -16,1.5 -16,-6 C-16,-12 -11.5,-15.5 -7,-15.5 C-3.5,-15.5 -1.2,-13 0,-10.5 C1.2,-13 3.5,-15.5 7,-15.5 C11.5,-15.5 16,-12 16,-6 C16,1.5 4,8.5 0,12 Z" transform="translate(82 91.425) scale(0.95)" fill="#000"/>
+</mask>
+<g mask="url(#hole-color)">
+  <circle cx="82" cy="90" r="52" fill="#B9C0C8"/>
+  <circle cx="82" cy="90" r="41.6" fill="none" stroke="#DDE2E7" stroke-width="3.64"
+          stroke-dasharray="65.0 208.0" stroke-dashoffset="148.2" stroke-linecap="round"/>
+  <circle cx="82" cy="90" r="32.24" fill="none" stroke="#DDE2E7" stroke-width="2.08"
+          stroke-dasharray="31.2 208.0" stroke-dashoffset="119.6" stroke-linecap="round"/>
+  <circle cx="82" cy="90" r="50.44" fill="none" stroke="#7B8590" stroke-width="3.12" opacity=".55"/>
+  <circle cx="82" cy="90" r="25" fill="#F2B33D"/>
+  <circle cx="82" cy="90" r="25" fill="none" stroke="#7B8590" stroke-width="2.60" opacity=".6"/>
+</g></g><path d="M-150,-80 a190,190 0 0 1 110,-100" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".6"/></g></svg>

@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (gitignored). lab_owner / email / ttl are normally
+# set by the Makefile via TF_VAR_*; uncomment to pin them here instead.
+
+# subscription_id = "00000000-0000-0000-0000-000000000000"
+# lab_owner       = "jane-doe"
+# lab_owner_email = "jane.doe@example.com"
+# lab_ttl_date    = "2026-12-27"
+
+location               = "eastus2"
+enable_cspm_misconfigs = true
+
+# Lock the API server to your IP(s) if you like:
+# api_server_authorized_ip_ranges = ["203.0.113.10/32"]
+
+# aks_node_vm_size = "Standard_D4as_v5"
+# aks_node_count   = 2
+
+# CI/CD OIDC trust (GitHub Actions example):
+# cicd_federated_credentials = [
+#   {
+#     name    = "gha-main"
+#     issuer  = "https://token.actions.githubusercontent.com"
+#     subject = "repo:my-org/dcdti-bgi-citizen-portal:ref:refs/heads/main"
+#   }
+# ]

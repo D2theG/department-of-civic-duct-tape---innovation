@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# prod / high  ->  "Hardened Runtime Target"
+#   * hardened pod, 2 replicas
+#   * strict ingress, egress limited to DNS + HTTPS
+#   * least-privilege workload identity, no static secrets
+namespace: bgi-citizen-portal-prod
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - networkpolicy.yaml
+
+components:
+  - ../../components/hardened-pod
+
+labels:
+  - pairs:
+      org: bgi
+      sub_org: cpe
+      env: prod
+      criticality: high
+      managed_by: kustomize
+    includeTemplates: true
+
+replicas:
+  - name: bgi-citizen-portal
+    count: 2
+
+images:
+  # Placeholder until Dockerfile.bgi / ACR builds exist. The Makefile swaps
+  # this for acrdcdtibgi{suffix}.azurecr.io/bgi/cpe/bgi-citizen-portal:sha-xxxx.
+  - name: bgi-citizen-portal
+    newName: docker.io/bkimminich/juice-shop
+    newTag: v20.5.0

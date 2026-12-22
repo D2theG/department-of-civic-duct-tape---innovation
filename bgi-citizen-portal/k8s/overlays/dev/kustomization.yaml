@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# dev / low  ->  "Toxic-Combination Sandbox" (DCDTI-STD-001 §6.3)
+#   * base pod spec: no securityContext (K8s CSPM findings)
+#   * public LoadBalancer (internet exposure)
+#   * no NetworkPolicy
+#   * over-scoped workload identity (Blob Data Contributor, set in Terraform)
+#   * optional mounted storage-account-key Secret (Makefile: k8s-dev-secret)
+namespace: bgi-citizen-portal-dev
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+labels:
+  - pairs:
+      org: bgi
+      sub_org: cpe
+      env: dev
+      criticality: low
+      managed_by: kustomize
+    includeTemplates: true
+
+patches:
+  - path: service-public-lb.yaml
+  - path: deployment-storage-secret.yaml
+
+images:
+  # Placeholder until Dockerfile.bgi / ACR builds exist. The Makefile swaps
+  # this for acrdcdtibgi{suffix}.azurecr.io/bgi/cpe/bgi-citizen-portal:sha-xxxx.
+  - name: bgi-citizen-portal
+    newName: docker.io/bkimminich/juice-shop
+    newTag: v20.5.0

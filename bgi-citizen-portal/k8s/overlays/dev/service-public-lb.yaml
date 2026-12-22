@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bgi-citizen-portal
+spec:
+  type: LoadBalancer
+  # The Makefile replaces this with DEV_LB_SOURCE_RANGES (default: your
+  # current public IP /32). Set DEV_LB_SOURCE_RANGES=0.0.0.0/0 to expose the
+  # deliberately vulnerable app to the whole internet.
+  loadBalancerSourceRanges:
+    - 203.0.113.0/32

@@ -1,0 +1,236 @@
+/*
+ * BGI Citizen Portal theme overrides (mechanism C in docs/branding-asset-guide.md).
+ *
+ * Linked from index.html by Dockerfile.bgi, after the Angular Material
+ * stylesheet, on top of the `blue-lightblue` preset. Palette and contrast
+ * ratios: design/brand/palette.md. v0.2: checked against a running
+ * v20.5.0 build (toolbar, cards, dialog, forms, chips, cookie bar).
+ */
+
+:root {
+  --bgi-navy: #1E3A5F;        /* Bureau Navy: primary, toolbar */
+  --bgi-navy-deep: #142942;
+  --bgi-amber: #F2B33D;       /* Permit Amber: accent */
+  --bgi-red: #B3261E;         /* Red Tape: warn */
+  --bgi-silver: #B9C0C8;      /* Tape Silver */
+  --bgi-silver-light: #DDE2E7;
+  --bgi-paper: #F7F2E6;       /* Carbon Paper */
+  --bgi-ink: #1B1F24;
+  --bgi-link: #1D5FA8;
+
+  /* Angular Material 3 system tokens, for components that read them */
+  --mat-sys-primary: var(--bgi-navy);
+  --mat-sys-on-primary: #FFFFFF;
+  --mat-sys-secondary: var(--bgi-amber);
+  --mat-sys-on-secondary: var(--bgi-ink);
+  --mat-sys-error: var(--bgi-red);
+  --mat-sys-on-error: #FFFFFF;
+}
+
+/* Toolbar: white on Bureau Navy, 11.5:1 */
+mat-toolbar.mat-primary,
+.mat-toolbar.mat-primary {
+  background: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid var(--bgi-amber);
+}
+
+/* Buttons and chips by role */
+.mat-primary.mat-mdc-raised-button,
+.mat-primary.mat-mdc-unelevated-button,
+.mat-mdc-raised-button.mat-primary,
+.mat-mdc-fab.mat-primary,
+.mat-mdc-mini-fab.mat-primary {
+  background-color: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+}
+
+/* Accent: ink on Permit Amber, 8.9:1 */
+.mat-accent.mat-mdc-raised-button,
+.mat-accent.mat-mdc-unelevated-button,
+.mat-mdc-fab.mat-accent,
+.mat-mdc-mini-fab.mat-accent {
+  background-color: var(--bgi-amber) !important;
+  color: var(--bgi-ink) !important;
+}
+
+/* Warn: white on Red Tape, 6.5:1 */
+.mat-warn.mat-mdc-raised-button,
+.mat-warn.mat-mdc-unelevated-button {
+  background-color: var(--bgi-red) !important;
+  color: #FFFFFF !important;
+}
+
+/* Links: 6.5:1 on white, 5.8:1 on Carbon Paper */
+a,
+a:visited {
+  color: var(--bgi-link);
+}
+
+/* Cookie-consent bar: white on navy, amber button with ink text */
+.cc-window,
+.cc-banner {
+  background: var(--bgi-navy) !important;
+  color: #FFFFFF !important;
+  border-top: 4px solid var(--bgi-amber);
+}
+.cc-window .cc-link { color: var(--bgi-silver-light) !important; }
+.cc-window .cc-btn,
+.cc-window .cc-dismiss {
+  background: var(--bgi-amber) !important;
+  color: var(--bgi-ink) !important;
+  border-color: var(--bgi-amber) !important;
+}
+
+/* Welcome banner image (bgi-welcome-banner.png) fills the dialog width */
+.mat-mdc-dialog-container img[src*="bgi-welcome-banner"] {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------------------
+ * v0.2: retire the blue-lightblue preset's light-blue and teal surfaces.
+ *
+ * The preset sets its colours as custom properties on `.blue-lightblue-theme`
+ * (on <body>) and in rules like `.blue-lightblue-theme .mat-mdc-card`.
+ * Prefixing with `html body` raises specificity by two type selectors, so
+ * these win without !important. Checked against a running v20.5.0 build.
+ * ------------------------------------------------------------------------ */
+
+html body.blue-lightblue-theme {
+  /* Page and surfaces: Carbon Paper instead of #b3e5fc */
+  --theme-background: var(--bgi-paper);
+  --theme-background-lighter: #FFFFFF;
+  --theme-background-light: #FBF8F1;
+  --theme-background-darker: #EFE8D6;
+  --theme-background-dark: #E6DDC6;
+  --theme-background-darkest: var(--bgi-silver);
+  --mat-sys-surface: #FBF8F1;
+  --mat-sys-surface-container: var(--bgi-paper);
+  --mat-sys-surface-container-high: #EFE8D6;
+  --mat-sys-outline: var(--bgi-silver);
+  --mat-sys-outline-variant: var(--bgi-silver-light);
+
+  /* Roles: navy primary, amber accent (ribbons, accents), Red Tape warn */
+  --theme-primary: var(--bgi-navy);
+  --theme-primary-light: #2E5584;
+  --theme-primary-lighter: #4A6F9C;
+  --theme-primary-dark: var(--bgi-navy-deep);
+  --theme-primary-darker: var(--bgi-navy-deep);
+  --theme-accent: var(--bgi-amber);
+  --theme-accent-light: #F6C76A;
+  --theme-accent-lighter: #F9D894;
+  --theme-accent-dark: #C98E1F;
+  --theme-accent-darker: #A87414;
+  --theme-warn: var(--bgi-red);
+  --theme-text: var(--bgi-ink);
+  --theme-thumbnail-border: 1px solid var(--bgi-silver);
+  background-color: #FBF8F1;
+}
+
+/* Cards and expansion panels (product tiles, About, Recycle, Login, Contact) */
+html body.blue-lightblue-theme .mat-mdc-card,
+html body.blue-lightblue-theme .mat-expansion-panel {
+  --mdc-elevated-card-container-color: #FFFFFF;
+  border: 1px solid var(--bgi-silver-light);
+}
+
+/* "All Products" heading bar: navy rule on Carbon Paper */
+html body.blue-lightblue-theme .heading {
+  background: var(--bgi-paper);
+  border-left: 6px solid var(--bgi-navy);
+  color: var(--bgi-ink);
+}
+
+/* Dialogs (welcome banner, product details) */
+html body.blue-lightblue-theme .mat-mdc-dialog-container .mdc-dialog__surface {
+  --mdc-dialog-container-color: #FFFFFF;
+  border-top: 6px solid var(--bgi-amber);
+}
+
+/* Form fields: paper fill, navy focus ring */
+html body.blue-lightblue-theme .mat-mdc-form-field {
+  --mdc-filled-text-field-container-color: var(--bgi-paper);
+  --mdc-outlined-text-field-container-color: #FFFFFF;
+  --mat-form-field-focus-outline-color: var(--bgi-navy);
+}
+
+/* Chips, including the chatbot suggestion chips: silver with ink text */
+html body.blue-lightblue-theme .mat-mdc-standard-chip,
+html body.blue-lightblue-theme .mat-mdc-chip,
+html body.blue-lightblue-theme .suggestion-chip {
+  --mdc-chip-elevated-container-color: var(--bgi-silver-light);
+  --mdc-chip-label-text-color: var(--bgi-ink);
+}
+html body.blue-lightblue-theme .mat-mdc-chip-selected,
+html body.blue-lightblue-theme .mat-mdc-chip-highlighted {
+  --mdc-chip-elevated-container-color: var(--bgi-amber);
+}
+
+/* Filled buttons the preset paints #1976d2 */
+html body.blue-lightblue-theme .mat-mdc-raised-button.mat-primary,
+html body.blue-lightblue-theme .mat-mdc-unelevated-button.mat-primary,
+html body.blue-lightblue-theme .mat-mdc-raised-button.mat-tertiary,
+html body.blue-lightblue-theme .mat-mdc-unelevated-button.mat-tertiary {
+  --mdc-filled-button-container-color: var(--bgi-navy);
+}
+
+/* Toggles and sliders */
+html body.blue-lightblue-theme .mat-mdc-slide-toggle {
+  --mat-slide-toggle-selected-handle-color: var(--bgi-navy);
+  --mat-slide-toggle-selected-track-color: rgba(30, 58, 95, .54);
+  --mat-slide-toggle-unselected-track-color: var(--bgi-silver-light);
+}
+html body.blue-lightblue-theme .mat-mdc-slider {
+  --mdc-slider-handle-color: var(--bgi-navy);
+  --mdc-slider-focus-handle-color: var(--bgi-navy);
+  --mdc-slider-active-track-color: var(--bgi-navy);
+  --mdc-slider-inactive-track-color: var(--bgi-silver);
+}
+
+/* Links and confirmations: the preset uses teal #006a6a */
+html body.blue-lightblue-theme a:link,
+html body.blue-lightblue-theme a:visited,
+html body.blue-lightblue-theme .confirmation {
+  color: var(--bgi-link);
+}
+html body.blue-lightblue-theme .cc-window a.cc-link { color: var(--bgi-silver-light); }
+
+/* Stock ribbons ("Only 3 left"): ink on Permit Amber */
+html body.blue-lightblue-theme .ribbon { color: var(--bgi-ink); }
+
+/* Notifications and overlays */
+html body.blue-lightblue-theme .primary-notification { background-color: var(--bgi-navy) !important; }
+html body.blue-lightblue-theme .accent-notification { background-color: var(--bgi-navy-deep) !important; }
+html body.blue-lightblue-theme .warn-notification { background-color: var(--bgi-red) !important; }
+html body.blue-lightblue-theme .overlay { background: rgba(30, 58, 95, .7); }
+html body.blue-lightblue-theme .deluxe-membership {
+  background: linear-gradient(90deg, var(--bgi-navy-deep), var(--bgi-paper));
+}
+html body.blue-lightblue-theme .filled-star { stop-color: var(--bgi-amber); }
+html body.blue-lightblue-theme .star-border { stroke: var(--bgi-amber); }
+html body.blue-lightblue-theme .empty-star { stop-color: var(--bgi-silver); }
+
+/* Page canvas behind the sidenav (Material paints it lavender by default) */
+html body.blue-lightblue-theme .mat-drawer-container,
+html body.blue-lightblue-theme .mat-sidenav-container {
+  --mat-sidenav-content-background-color: #FBF8F1;
+  background-color: #FBF8F1;
+}
+
+/* "Add to Basket": the amber cap is .btn-basket::before (--theme-accent);
+   the cart icon on it goes ink, 8.9:1 */
+html body.blue-lightblue-theme .btn-basket .icon-basket { color: var(--bgi-ink); }
+
+/* Disabled filled buttons: the PR's !important navy above would otherwise
+   leave grey text on navy */
+html body.blue-lightblue-theme .mat-mdc-raised-button:disabled,
+html body.blue-lightblue-theme .mat-mdc-unelevated-button:disabled {
+  background-color: var(--bgi-silver-light) !important;
+  color: rgba(27, 31, 36, .6) !important;
+}
+
+/* Toolbar icon buttons (sidenav hamburger): white on navy */
+html body.blue-lightblue-theme mat-toolbar .mat-mdc-icon-button { color: #FFFFFF; }

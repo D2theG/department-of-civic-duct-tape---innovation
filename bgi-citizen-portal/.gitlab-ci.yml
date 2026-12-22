@@ -1,0 +1,260 @@
+# =============================================================================
+# BGI Citizen Portal (org:bgi / sub_org:cpe) - GitLab CI/CD (gitlab.com Free)
+#
+#   merge requests : validate only (no cloud access)
+#   main           : validate -> plan -> apply (manual) -> build-image + dspm-seed -> deploy
+#
+# Azure access is keyless: each job exchanges its GitLab OIDC token
+# (id_tokens) for an Entra token through a federated credential that trusts
+# only this project's default branch. Setup: docs/gitlab-cicd.md.
+#
+# Every Azure job is skipped until ARM_CLIENT_ID, ARM_TENANT_ID,
+# ARM_SUBSCRIPTION_ID and LAB_OWNER are set as CI/CD variables, so pushes
+# before the bootstrap cost one validate job and nothing else.
+# =============================================================================
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [validate, plan, apply, build, deploy, diagnose, teardown]
+
+variables:
+  TF_VERSION: "1.17.3"
+  TF_DIR: infra/terraform
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # GitLab-managed Terraform state, one state per lab_owner
+  TF_STATE_NAME: bgi-cpe-${LAB_OWNER}
+  TF_HTTP_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/${TF_STATE_NAME}
+  TF_HTTP_LOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_UNLOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_LOCK_METHOD: POST
+  TF_HTTP_UNLOCK_METHOD: DELETE
+  TF_HTTP_USERNAME: gitlab-ci-token
+  TF_HTTP_PASSWORD: ${CI_JOB_TOKEN}
+  TF_HTTP_RETRY_WAIT_MIN: "5"
+  TF_VAR_subscription_id: ${ARM_SUBSCRIPTION_ID}
+  # Trust for the Terraform-managed pipeline identity (id-...-shared-cicd-oidc)
+  TF_VAR_cicd_federated_credentials: >-
+    [{"name":"gitlab-${CI_DEFAULT_BRANCH}","issuer":"https://gitlab.com",
+    "subject":"project_path:${CI_PROJECT_PATH}:ref_type:branch:ref:${CI_DEFAULT_BRANCH}"}]
+  # Storage firewalls allow the operator IP (same as the dev LoadBalancer)
+  TF_VAR_storage_allowed_ip_ranges: '["${DEV_LB_SOURCE_RANGES}"]'
+  # Tenant policy forces registries private; images go to this project's
+  # GitLab Container Registry instead of ACR (docs/gitlab-cicd.md).
+  TF_VAR_enable_acr: "false"
+  IMAGE_REPO: ${CI_REGISTRY_IMAGE}/bgi-citizen-portal
+  # Fast path: reuse the published upstream image (UPSTREAM_SOURCE=source for a full rebuild)
+  UPSTREAM_SOURCE: image
+
+default:
+  image: mcr.microsoft.com/azure-cli:2.94.1
+  interruptible: false
+
+.azure:
+  id_tokens:
+    AZURE_ID_TOKEN:
+      aud: api://AzureADTokenExchange
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+
+.tf-init: &tf-init
+  - printf 'terraform {\n  backend "http" {}\n}\n' > "$TF_DIR/backend_override.tf"
+  - terraform -chdir="$TF_DIR" init -input=false
+
+# --- validate ------------------------------------------------------------------
+
+validate:
+  stage: validate
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - when: on_success
+  interruptible: true
+  script:
+    - ci/install-tools.sh kube yor
+    - terraform -chdir="$TF_DIR" fmt -check -recursive
+    - make yor-check
+    - terraform -chdir="$TF_DIR" init -backend=false -input=false
+    - terraform -chdir="$TF_DIR" validate
+    - for e in dev stage prod; do kubectl kustomize "k8s/overlays/$e" > /dev/null && echo "k8s/overlays/$e renders"; done
+    - bash -n ci/*.sh scripts/*.sh
+
+# --- infrastructure ----------------------------------------------------------------
+
+plan:
+  stage: plan
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-plan
+  artifacts:
+    access: developer
+    expire_in: 1 day
+    paths:
+      - $TF_DIR/tfplan
+      - $TF_DIR/.terraform.lock.hcl
+
+apply:
+  stage: apply
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: [plan]
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: false
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-apply
+    - mkdir -p build
+    # Non-secret outputs only; the XSIAM connection string stays in state.
+    - terraform -chdir="$TF_DIR" output -json k8s_env > build/k8s_env.json
+    - |
+      terraform -chdir="$TF_DIR" output -json | jq '{resource_group_name: .resource_group_name.value}' > build/tf-meta.json
+    - |
+      {
+        echo "CICD_CLIENT_ID=$(terraform -chdir="$TF_DIR" output -raw cicd_identity_client_id)"
+      } > build/tf.env
+    - cat build/tf.env
+  artifacts:
+    access: developer
+    expire_in: 7 days
+    paths:
+      - build/k8s_env.json
+      - build/tf-meta.json
+      - $TF_DIR/.terraform.lock.hcl
+    reports:
+      dotenv: build/tf.env
+
+# --- build (GitLab registry, job token) + data (IaC identity) ---------------------
+
+build-image:
+  stage: build
+  # Pushes to the GitLab Container Registry with the job token: no Azure
+  # access needed, so it runs alongside plan/apply.
+  needs: []
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $LAB_OWNER
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - ci/install-tools.sh docker
+    - until docker info >/dev/null 2>&1; do sleep 2; done
+    - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin "$CI_REGISTRY"
+    - make image-build UPSTREAM_SOURCE="$UPSTREAM_SOURCE"
+    - make image-push IMAGE_REPO="$IMAGE_REPO"
+  artifacts:
+    reports:
+      dotenv: build/image.env
+
+dspm-seed:
+  stage: build
+  extends: .azure
+  needs: [apply]
+  # Storage accounts are default-deny; this job opens them to the runner's
+  # egress IP for the upload, then closes them again (after_script runs even
+  # when the script fails). Needs the IaC identity to edit network rules.
+  variables:
+    SEED_ACCOUNTS_FILE: build/seed-accounts.txt
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r dspm/requirements.txt
+    - RG=$(jq -r '.resource_group_name' build/tf-meta.json)
+    - RUNNER_IP=$(curl -fsS https://api.ipify.org)
+    - jq -r '.[].storage_account' build/k8s_env.json > "$SEED_ACCOUNTS_FILE"
+    - |
+      while read -r acct; do
+        az storage account network-rule add -g "$RG" -n "$acct" --ip-address "$RUNNER_IP" -o none
+      done < "$SEED_ACCOUNTS_FILE"
+    - echo "opened storage firewalls to $RUNNER_IP; waiting for propagation" && sleep 45
+    - /tmp/venv/bin/python dspm/seed_fixtures.py --lab-owner "$LAB_OWNER" --k8s-env build/k8s_env.json
+  after_script:
+    - |
+      [[ -f "$SEED_ACCOUNTS_FILE" ]] || exit 0
+      source ci/azure-login.sh "$ARM_CLIENT_ID" >/dev/null
+      RG=$(jq -r '.resource_group_name' build/tf-meta.json)
+      RUNNER_IP=$(curl -fsS https://api.ipify.org)
+      while read -r acct; do
+        az storage account network-rule remove -g "$RG" -n "$acct" --ip-address "$RUNNER_IP" -o none || true
+      done < "$SEED_ACCOUNTS_FILE"
+      echo "closed storage firewalls to $RUNNER_IP"
+
+# --- deploy (IaC identity: AKS RBAC Cluster Admin) ---------------------------------
+
+deploy:
+  stage: deploy
+  extends: .azure
+  resource_group: aks-${LAB_OWNER}
+  needs: [apply, build-image]
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER && $DEV_LB_SOURCE_RANGES && $REGISTRY_PULL_USER
+  environment:
+    name: lab/${LAB_OWNER}
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds
+    # REGISTRY_PULL_TOKEN (masked CI/CD variable) is read from the environment.
+    - make k8s-deploy-all IMAGE="$IMAGE" DEV_LB_SOURCE_RANGES="$DEV_LB_SOURCE_RANGES" REGISTRY_SERVER="$CI_REGISTRY" REGISTRY_PULL_USER="$REGISTRY_PULL_USER"
+    - make dev-url
+
+# --- diagnose ------------------------------------------------------------------------
+# Read-only cluster and network checks. Run a pipeline on main with DIAG=1
+# (Build > Pipelines > Run pipeline, variable DIAG=1); nothing else runs then.
+
+diagnose:
+  stage: diagnose
+  extends: .azure
+  needs: []
+  rules:
+    - if: $DIAG == "1" && $ARM_CLIENT_ID && $LAB_OWNER
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds
+    - ci/diagnose.sh
+
+# --- teardown --------------------------------------------------------------------
+
+destroy:
+  stage: teardown
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: []
+  rules:
+    - if: $DIAG == "1"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: true
+  variables:
+    TF_CLI_ARGS_destroy: -auto-approve
+  script:
+    - ci/install-tools.sh kube
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make aks-creds || true
+    - make down

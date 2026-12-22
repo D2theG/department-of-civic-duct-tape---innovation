@@ -1,0 +1,7 @@
+# Remote state (ocio/plt-managed storage). Copy to backend.hcl, uncomment
+# `backend "azurerm" {}` in versions.tf, then: make tf-init
+resource_group_name  = "rg-dcdti-ocio-plt-tfstate"
+storage_account_name = "stdcdtitfstateXXXXXX"
+container_name       = "tfstate"
+key                  = "bgi-cpe/<lab_owner>.tfstate"
+use_azuread_auth     = true

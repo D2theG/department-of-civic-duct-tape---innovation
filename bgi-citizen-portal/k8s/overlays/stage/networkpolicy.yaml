@@ -1,0 +1,9 @@
+# Default-deny east-west ingress: nothing else in the cluster can reach the
+# stage portal. Egress is left open (prod restricts it).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]

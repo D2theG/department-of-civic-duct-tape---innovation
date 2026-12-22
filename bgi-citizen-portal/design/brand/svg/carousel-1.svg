@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Crosswalk sign taped to its pole"><title>Crosswalk sign taped to its pole</title>
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#BFD3E6"/><stop offset="1" stop-color="#F3E6CC"/>
+  </linearGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1200" height="900" fill="url(#sky)"/>
+
+<rect x="0" y="480" width="120" height="160" fill="#9FB4CA"/><rect x="110" y="410" width="90" height="230" fill="#9FB4CA"/><rect x="190" y="500" width="140" height="140" fill="#9FB4CA"/><rect x="320" y="370" width="80" height="270" fill="#9FB4CA"/><rect x="390" y="450" width="130" height="190" fill="#9FB4CA"/><rect x="520" y="490" width="100" height="150" fill="#9FB4CA"/><rect x="610" y="400" width="150" height="240" fill="#9FB4CA"/><rect x="750" y="470" width="90" height="170" fill="#9FB4CA"/><rect x="830" y="360" width="130" height="280" fill="#9FB4CA"/><rect x="950" y="440" width="110" height="200" fill="#9FB4CA"/><rect x="1050" y="490" width="160" height="150" fill="#9FB4CA"/>
+<rect y="640" width="1200" height="260" fill="#4B5058"/>
+<rect x="80" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="210" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="340" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="470" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="600" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="730" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="860" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="990" y="700" width="70" height="200" fill="#E9E4D8"/><rect x="1120" y="700" width="70" height="200" fill="#E9E4D8"/>
+<rect y="640" width="1200" height="30" fill="#8C939C"/>
+<rect x="600" y="140" width="34" height="540" fill="#7B8590"/>
+<rect x="600" y="140" width="10" height="540" fill="#DDE2E7"/>
+<g transform="translate(617 300) rotate(-9)">
+  <polygon points="0,-170 170,0 0,170 -170,0" fill="#F6D44A" stroke="#1B1F24" stroke-width="8"/>
+  <g fill="#1B1F24"><circle cx="-14" cy="-70" r="18"/><path d="M-30,-44 h34 l20,60 l-16,6 l-14,-38 l-6,50 l24,60 l-18,8 l-26,-58 l-20,58 l-18,-8 l26,-70 l4,-34 l-20,24 l-14,-10 z"/></g>
+  <rect x="-130" y="110" width="260" height="20" fill="#1B1F24"/>
+  <rect x="-80" y="140" width="40" height="20" fill="#1B1F24"/><rect x="-10" y="140" width="40" height="20" fill="#1B1F24"/><rect x="60" y="140" width="40" height="20" fill="#1B1F24"/>
+</g>
+<g transform="translate(617 230) rotate(8)"><polygon points="-75.0,-20.0 -72.5,-13.3 -75.0,-6.7 -72.5,0.0 -75.0,6.7 -72.5,13.3 -75.0,20.0 75.0,20.0 72.5,13.3 75.0,6.7 72.5,0.0 75.0,-6.7 72.5,-13.3 75.0,-20.0" fill="#B9C0C8" stroke="#7B8590" stroke-width="1.5" stroke-linejoin="round"/><line x1="-69.0" y1="-7.0" x2="69.0" y2="-7.0" stroke="#DDE2E7" stroke-width="2"/></g>
+<g transform="translate(617 330) rotate(-14)"><polygon points="-80.0,-20.0 -77.5,-13.3 -80.0,-6.7 -77.5,0.0 -80.0,6.7 -77.5,13.3 -80.0,20.0 80.0,20.0 77.5,13.3 80.0,6.7 77.5,0.0 80.0,-6.7 77.5,-13.3 80.0,-20.0" fill="#B9C0C8" stroke="#7B8590" stroke-width="1.5" stroke-linejoin="round"/><line x1="-74.0" y1="-7.0" x2="74.0" y2="-7.0" stroke="#DDE2E7" stroke-width="2"/></g>
+<g transform="translate(617 420) rotate(22)"><polygon points="-60.0,-20.0 -57.5,-13.3 -60.0,-6.7 -57.5,0.0 -60.0,6.7 -57.5,13.3 -60.0,20.0 60.0,20.0 57.5,13.3 60.0,6.7 57.5,0.0 60.0,-6.7 57.5,-13.3 60.0,-20.0" fill="#B9C0C8" stroke="#7B8590" stroke-width="1.5" stroke-linejoin="round"/><line x1="-54.0" y1="-7.0" x2="54.0" y2="-7.0" stroke="#DDE2E7" stroke-width="2"/></g>
+<g transform="translate(960 760) scale(0.9)"><rect x="-70" y="-10" width="140" height="20" rx="4" fill="#D9531E"/><path d="M-50,-10 L-12,-180 L12,-180 L50,-10 Z" fill="#F26B2A"/><path d="M-36,-70 L36,-70 L28,-105 L-28,-105 Z" fill="#FFFFFF"/></g></svg>

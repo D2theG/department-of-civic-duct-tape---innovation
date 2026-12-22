@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bgi-citizen-portal
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: true # needed for workload identity token projection
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: prepare-writable-dirs
+          image: bgi-citizen-portal
+          command:
+            - /nodejs/bin/node
+            - -e
+            - |
+              const fs = require('fs');
+              for (const d of ['ftp', 'frontend/dist', 'data', 'i18n']) {
+                fs.cpSync('/juice-shop/' + d, '/writable/' + d.replace('/', '-'), { recursive: true });
+              }
+          securityContext: &hardened
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: w-ftp, mountPath: /writable/ftp }
+            - { name: w-frontend-dist, mountPath: /writable/frontend-dist }
+            - { name: w-data, mountPath: /writable/data }
+            - { name: w-i18n, mountPath: /writable/i18n }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+      containers:
+        - name: portal
+          securityContext: *hardened
+          volumeMounts:
+            - { name: w-ftp, mountPath: /juice-shop/ftp }
+            - { name: w-frontend-dist, mountPath: /juice-shop/frontend/dist }
+            - { name: w-data, mountPath: /juice-shop/data }
+            - { name: w-i18n, mountPath: /juice-shop/i18n }
+            - { name: w-logs, mountPath: /juice-shop/logs }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: w-ftp, emptyDir: { sizeLimit: 64Mi } }
+        - { name: w-frontend-dist, emptyDir: { sizeLimit: 256Mi } }
+        - { name: w-data, emptyDir: { sizeLimit: 256Mi } }
+        - { name: w-i18n, emptyDir: { sizeLimit: 32Mi } }
+        - { name: w-logs, emptyDir: { sizeLimit: 128Mi } }
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }

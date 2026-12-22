@@ -1,0 +1,19 @@
+# Build context is bgi-citizen-portal/. Only the submodule and overlays are needed.
+**
+!Dockerfile.bgi
+!upstream/juice-shop/**
+!overlays/bgi-portal/**
+# Mirror upstream's own .dockerignore for the parts that matter
+upstream/juice-shop/.git
+upstream/juice-shop/node_modules
+upstream/juice-shop/frontend/node_modules
+upstream/juice-shop/frontend/.angular
+upstream/juice-shop/frontend/dist
+upstream/juice-shop/build
+upstream/juice-shop/dist
+upstream/juice-shop/cypress
+upstream/juice-shop/test
+upstream/juice-shop/logs
+upstream/juice-shop/screenshots
+overlays/bgi-portal/**/README.md
+overlays/bgi-portal/**/.gitkeep
