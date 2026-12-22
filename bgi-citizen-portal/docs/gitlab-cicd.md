@@ -57,7 +57,12 @@ Copy Terraform init command*.
    | `LAB_OWNER` | e.g. `jane-doe` |
    | `LAB_OWNER_EMAIL` | lab contact email (tag) |
    | `DEV_LB_SOURCE_RANGES` | e.g. `203.0.113.7/32`. Who may reach the dev LoadBalancer. `deploy` is skipped without it. |
+   | `LAB_TTL_DATE` | optional, `YYYY-MM-DD`: the `lab_ttl_date` tag. Set it to the date the lab subscription expires. Without it the date is "today + 7 days", which changes every tag on every new day's plan. |
    | `TF_VAR_aks_admin_group_object_ids` | optional, e.g. `["<entra-group-object-id>"]` |
+
+   Ran the bootstrap in the wrong subscription? `SUBSCRIPTION_ID=<that-id>
+   LAB_OWNER=jane-doe scripts/cleanup-bootstrap.sh` removes its role
+   assignments and resource group again (it asks first).
 
 3. Keep `main` protected (the default). Anyone who can push to `main` can act
    as both identities.

@@ -115,7 +115,8 @@ Useful knobs (Make variables / `terraform.tfvars`):
 | Knob | Default | Effect |
 | --- | --- | --- |
 | `LAB_OWNER` | derived from `az account show` or `git config user.email` | the `lab_owner` slug |
-| `LAB_TTL_DAYS` | `7` | sets `lab_ttl_date` |
+| `LAB_TTL_DAYS` | `7` | sets `lab_ttl_date` (today + N days) |
+| `LAB_TTL_DATE` | today + `LAB_TTL_DAYS` | fixed `lab_ttl_date`, e.g. the lab subscription's expiry (CI variable in GitLab) |
 | `DEV_LB_SOURCE_RANGES` | your public IP `/32` | `0.0.0.0/0` exposes dev to the whole internet |
 | `IMAGE` | upstream `bkimminich/juice-shop:v20.5.0` | e.g. the ACR `sha-…` image once `Dockerfile.bgi` exists |
 | `enable_cspm_misconfigs` | `true` | `false` gives a clean baseline |
@@ -128,6 +129,26 @@ one public LB): about US$10/day. Most of that is the nodes. Destroy the stack
 when you are not using it.
 
 ## XSIAM hookup (manual for now)
+
+The Event Hub carries Azure-level logs (AKS audit, Blob data-plane), which
+XSIAM's Azure content parses as is. With the state in GitLab, read the
+listen-only connection string with the Azure CLI:
+
+```bash
+RG=rg-dcdti-<lab_owner>-bgi-cpe-eastus2
+NS=$(az eventhubs namespace list -g "$RG" --query "[0].name" -o tsv)
+az eventhubs namespace authorization-rule keys list -g "$RG" --namespace-name "$NS" \
+  --name rule-cortex-xsiam-listen --query primaryConnectionString -o tsv
+# Event Hub: evh-xsiam-cloud-logs   consumer group: cg-cortex-xsiam
+```
+
+If the XSIAM collector also asks for a checkpoint storage account, note that
+`stdcdtixsiam<suffix>` denies network access by default (tenant policy), so
+the collector cannot reach it until XSIAM's egress IPs are allowed. In CI,
+`storage_allowed_ip_ranges` is built from `DEV_LB_SOURCE_RANGES` and covers
+all lab storage accounts. Leave the field empty if the collector allows that.
+
+With local state, Terraform prints the same values:
 
 ```bash
 terraform -chdir=infra/terraform output eventhub
