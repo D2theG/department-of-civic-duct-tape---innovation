@@ -13,7 +13,8 @@ pkgs=(make jq unzip git)
 for extra in "$@"; do
   case "$extra" in
     docker) pkgs+=(moby-cli moby-buildx) ;;
-    kube | yor) ;;
+    kube) ;;
+    yor) pkgs+=(tar gzip) ;;
     *) echo "unknown tool set: $extra" >&2; exit 2 ;;
   esac
 done
