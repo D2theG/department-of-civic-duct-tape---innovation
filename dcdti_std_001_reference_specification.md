@@ -290,7 +290,7 @@ Roll Call is the Department's official public social feed ("Every voice, firmly 
 | **Branding** | `overlays/roll-call/` (`apply.py` + `assets/`) | Logo, icons and favicon plus 38 exact-match text edits on the Next.js frontend; any edit that no longer matches fails the build. Rebuilt image in ECR `dcdti-{lab_owner}/roll-call-frontend`, tagged `0.26.0-rc-{commit}` |
 | **Terraform State** | S3 `dcdti-tfstate-{account}-{region}`, key `dcdti-roll-call/{lab_owner}/terraform.tfstate` | Versioned, encrypted, private; S3-native locking |
 | **Region** | Any region with EKS and CodeCommit; default `us-east-2` | The pipeline runs in the bootstrapped region and passes it to Terraform |
-| **Pipeline Auth Identity** | IAM role `dcdti-{lab_owner}-roll-call-codebuild` | CodeBuild service role; no static keys. Becomes EKS cluster admin as the cluster creator |
+| **Pipeline Auth Identity** | IAM role `dcdti-{lab_owner}-roll-call-codebuild` | CodeBuild service role with a scoped inline policy (§8.3); no static keys. Becomes EKS cluster admin as the cluster creator |
 
 ### 8.2 AWS & Kubernetes Resource Inventory (single `prod` environment)
 
@@ -312,7 +312,7 @@ AWS resources take the taxonomy tags from the provider's `default_tags`; the ALB
 
 | Area | Setting | Finding it produces |
 | :--- | :--- | :--- |
-| CI/CD identity | CodeBuild role has `AdministratorAccess` | Over-privileged pipeline role |
+| CI/CD identity | CodeBuild role: unrestricted `ec2:*` / `eks:*`; IAM fenced to `dcdti-{lab_owner}-roll-call-*` names and a fixed attach list (no `AdministratorAccess`, which the lab SCP denies) | Broad pipeline role; can rewrite its own customer-managed policies |
 | EKS API | Public endpoint open to `0.0.0.0/0` (CodeBuild has no fixed egress IP) | Publicly reachable control plane |
 | Nodes | Public subnets with public IPs, no NAT | Internet-exposed worker nodes |
 | Ingress | Internet-facing ALB, HTTP only, `inbound-cidrs` = operator ranges | No TLS on a public listener |

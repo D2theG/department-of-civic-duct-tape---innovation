@@ -35,8 +35,7 @@ Resources:
   # --- source ----------------------------------------------------------------------
   Repository:
     Type: AWS::CodeCommit::Repository
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
+    # Deleted with the stack: the source of truth is the monorepo folder.
     Properties:
       RepositoryName: !Ref RepositoryName
       RepositoryDescription: Roll Call, the official social feed of the Department of Civic Duct Tape & Innovation (deliberately vulnerable lab app).
@@ -110,8 +109,11 @@ Resources:
             ExpirationInDays: 14
 
   # --- build ------------------------------------------------------------------------
-  # Lab simplification, recorded as a finding in DCDTI-STD-001 §8.3: the build
-  # role is AdministratorAccess (it creates VPCs, EKS, IAM roles and ECR).
+  # Scoped to what the Roll Call pipeline creates (DCDTI-STD-001 §8.3). It can
+  # only manage IAM roles and policies named dcdti-<owner>-roll-call-*, attach
+  # only the listed policies, and never change its own role. EC2 and EKS stay
+  # broad (ec2:*, eks:*), a deliberate lab finding. No AdministratorAccess:
+  # lab organizations commonly deny attaching it with an SCP.
   BuildRole:
     Type: AWS::IAM::Role
     Properties:
@@ -122,8 +124,122 @@ Resources:
           - Effect: Allow
             Principal: { Service: codebuild.amazonaws.com }
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess
+      Policies:
+        - PolicyName: roll-call-build
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # --- CodeBuild itself ------------------------------------------------
+              - Sid: BuildLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/dcdti/${LabOwner}/roll-call/codebuild:*
+              - Sid: PipelineArtifacts
+                Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion, s3:PutObject, s3:GetBucketLocation, s3:GetBucketVersioning]
+                Resource: [!GetAtt ArtifactBucket.Arn, !Sub "${ArtifactBucket.Arn}/*"]
+              - Sid: LabKnobs
+                Effect: Allow
+                Action: [ssm:GetParameters, ssm:GetParameter]
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/dcdti/${LabOwner}/roll-call/*
+              # --- Terraform state ---------------------------------------------------
+              - Sid: TerraformState
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:s3:::${StateBucket}
+                  - !Sub arn:${AWS::Partition}:s3:::${StateBucket}/dcdti-roll-call/${LabOwner}/*
+              # --- infrastructure ------------------------------------------------------
+              - Sid: NetworkAndCluster
+                Effect: Allow
+                Action: [ec2:*, eks:*, sts:GetCallerIdentity]
+                Resource: "*"
+              - Sid: Logs
+                Effect: Allow
+                Action: logs:*
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/dcdti/${LabOwner}/roll-call/*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/eks/eks-dcdti-${LabOwner}-roll-call/*
+              - Sid: LogsRead
+                Effect: Allow
+                Action: [logs:DescribeLogGroups, logs:ListTagsForResource, logs:ListTagsLogGroup]
+                Resource: "*"
+              - Sid: Registry
+                Effect: Allow
+                Action: ecr:*
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/dcdti-${LabOwner}/*
+              - Sid: RegistryLogin
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: Secrets
+                Effect: Allow
+                Action: secretsmanager:*
+                Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:dcdti/${LabOwner}/roll-call/mariadb-root-*
+              - Sid: SecretsList
+                Effect: Allow
+                Action: secretsmanager:ListSecrets
+                Resource: "*"
+              # --- IAM, fenced to this app's names ----------------------------------------
+              - Sid: AppRolesAndPolicies
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:UpdateRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:ListRoleTags
+                  - iam:CreatePolicy
+                  - iam:DeletePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:DeletePolicyVersion
+                  - iam:TagPolicy
+                  - iam:UntagPolicy
+                  - iam:ListPolicyTags
+                Resource:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/dcdti-${LabOwner}-roll-call-*
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/dcdti-${LabOwner}-roll-call-*
+              - Sid: InlinePolicyFlowLogsRoleOnly
+                Effect: Allow
+                Action: [iam:PutRolePolicy, iam:DeleteRolePolicy, iam:GetRolePolicy]
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/dcdti-${LabOwner}-roll-call-vpc-flow
+              - Sid: AttachOnlyKnownPolicies
+                Effect: Allow
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/dcdti-${LabOwner}-roll-call-*
+                Condition:
+                  ArnLike:
+                    iam:PolicyARN:
+                      - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEKSClusterPolicy
+                      - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEKSWorkerNodePolicy
+                      - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEKS_CNI_Policy
+                      - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+                      - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+                      - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/dcdti-${LabOwner}-roll-call-*
+              - Sid: PassAppRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/dcdti-${LabOwner}-roll-call-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: [eks.amazonaws.com, ec2.amazonaws.com, vpc-flow-logs.amazonaws.com, pods.eks.amazonaws.com]
+              - Sid: ReadIam
+                Effect: Allow
+                Action: [iam:GetPolicy, iam:GetPolicyVersion, iam:ListPolicyVersions, iam:GetRole, iam:ListAttachedRolePolicies, iam:ListRolePolicies, iam:ListInstanceProfilesForRole]
+                Resource: "*"
+              - Sid: ServiceLinkedRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName: [eks.amazonaws.com, eks-nodegroup.amazonaws.com, elasticloadbalancing.amazonaws.com, autoscaling.amazonaws.com]
+              - Sid: NeverTouchOwnRole
+                Effect: Deny
+                Action: ["iam:*"]
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/dcdti-${LabOwner}-roll-call-codebuild
 
   BuildLogGroup:
     Type: AWS::Logs::LogGroup

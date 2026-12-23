@@ -48,6 +48,29 @@ tags=(org=dcdti sub_org=hq env=prod criticality=high "lab_owner=${LAB_OWNER}"
 
 echo "== Account $account, region $AWS_REGION, owner $LAB_OWNER"
 
+echo "== 0/3 Preflight: can IAM roles get the EKS managed policies here?"
+# Terraform attaches AWS managed EKS policies to its roles. Some lab
+# organizations restrict iam:AttachRolePolicy with an SCP; find out now, not
+# 15 minutes into a pipeline run. Creates and removes a throwaway role.
+probe="dcdti-${LAB_OWNER}-roll-call-preflight"
+aws iam create-role --role-name "$probe" --assume-role-policy-document \
+  '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"eks.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null 2>&1 || true
+probe_ok=1
+for pol in AmazonEKSClusterPolicy AmazonEKSWorkerNodePolicy; do
+  if aws iam attach-role-policy --role-name "$probe" --policy-arn "arn:aws:iam::aws:policy/$pol" 2>"$HOME/.roll-call-preflight.err"; then
+    aws iam detach-role-policy --role-name "$probe" --policy-arn "arn:aws:iam::aws:policy/$pol"
+    echo "  $pol: allowed"
+  else
+    probe_ok=0; echo "  $pol: DENIED"; sed 's/^/    /' "$HOME/.roll-call-preflight.err"
+  fi
+done
+aws iam delete-role --role-name "$probe" >/dev/null 2>&1 || true
+rm -f "$HOME/.roll-call-preflight.err"
+if [ "$probe_ok" != 1 ]; then
+  echo "An SCP blocks attaching EKS managed policies to roles in this account. Roll Call cannot create its EKS roles here; ask the account's administrators which policies may be attached." >&2
+  exit 1
+fi
+
 echo "== 1/3 Terraform state bucket s3://$bucket"
 if ! aws s3api head-bucket --bucket "$bucket" 2>/dev/null; then
   if [ "$AWS_REGION" = "us-east-1" ]; then
@@ -67,6 +90,41 @@ aws s3api put-bucket-tagging --bucket "$bucket" --tagging "$(printf '%s\n' "${ta
   | jq -R 'split("=") | {Key: .[0], Value: (.[1:] | join("="))}' | jq -sc '{TagSet: .}')"
 
 echo "== 2/3 CloudFormation stack $stack"
+repo=dcdti-roll-call
+secret_name="dcdti/${LAB_OWNER}/roll-call/codecommit-https"
+
+# A failed first create leaves the stack in ROLLBACK_COMPLETE, which can only be deleted.
+status=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
+case "$status" in
+  ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED)
+    echo "previous attempt ended in $status: deleting the stack first"
+    aws cloudformation delete-stack --stack-name "$stack"
+    aws cloudformation wait stack-delete-complete --stack-name "$stack"
+    status=NONE ;;
+esac
+if [ "$status" = NONE ]; then
+  # Leftovers from a failed attempt that the stack no longer owns.
+  if aws codecommit get-repository --repository-name "$repo" >/dev/null 2>&1; then
+    if [ "$(aws codecommit list-branches --repository-name "$repo" --query 'length(branches)' --output text)" = "0" ]; then
+      echo "removing empty CodeCommit repository $repo left by a failed attempt"
+      aws codecommit delete-repository --repository-name "$repo" >/dev/null
+    else
+      echo "CodeCommit repository $repo already exists with branches and is not part of $stack; delete or rename it first" >&2
+      exit 1
+    fi
+  fi
+  if deleted=$(aws secretsmanager describe-secret --secret-id "$secret_name" --query DeletedDate --output text 2>/dev/null); then
+    if [ "$deleted" != "None" ]; then
+      echo "removing secret $secret_name still pending deletion from a failed attempt"
+      aws secretsmanager delete-secret --secret-id "$secret_name" --force-delete-without-recovery >/dev/null
+      sleep 5
+    else
+      echo "secret $secret_name exists outside $stack; delete it first" >&2
+      exit 1
+    fi
+  fi
+fi
+
 aws cloudformation deploy \
   --stack-name "$stack" \
   --template-file ci/pipeline.yaml \

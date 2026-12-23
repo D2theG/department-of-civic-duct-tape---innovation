@@ -136,7 +136,7 @@ credential from the secret. The username and password are basic auth for
 
 ## Posture (deliberate findings, DCDTI-STD-001 §8.3)
 
-- **CodeBuild role.** It has `AdministratorAccess`.
+- **CodeBuild role.** It has unrestricted `ec2:*` and `eks:*`, and can write the contents of its own customer-managed IAM policies. IAM is otherwise limited to `dcdti-<lab_owner>-roll-call-*` names and a fixed list of attachable policies; it is not `AdministratorAccess`, which lab SCPs often block.
 - **EKS API endpoint.** It is public to `0.0.0.0/0`, because CodeBuild has no fixed egress IP. Authentication still applies.
 - **Nodes.** They are in public subnets with public IPs, and there is no NAT gateway.
 - **ALB.** It serves plain HTTP. It is internet-facing, but its `inbound-cidrs` allow only the operator ranges.
