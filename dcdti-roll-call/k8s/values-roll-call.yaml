@@ -15,9 +15,12 @@ aws:
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
-      # Envoy answers 200 on :8081/healthz; :8080/ redirects to /ui.
-      alb.ingress.kubernetes.io/healthcheck-port: "8081"
-      alb.ingress.kubernetes.io/healthcheck-path: /healthz
+      # Health check the frontend through envoy (envoy :8080 -> frontend
+      # /ui/api/healthz). Envoy's own :8081/healthz is the deliberately
+      # vulnerable curl endpoint: it only returns 200 for a ?path= it can
+      # fetch, so it cannot be the ALB check. Same check for both target groups.
+      alb.ingress.kubernetes.io/healthcheck-port: "8080"
+      alb.ingress.kubernetes.io/healthcheck-path: /ui/api/healthz
       # Plain HTTP on purpose (DCDTI-STD-001 §8.3): the site is reachable
       # from the operator ranges only.
 
