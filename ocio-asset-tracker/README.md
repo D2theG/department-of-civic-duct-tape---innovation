@@ -6,9 +6,9 @@ ASP.NET Web Forms app on Windows Server VMs, next to the containerized BGI
 portal. It gives the lab Windows endpoints for Cortex XDR, VM posture findings,
 and a SQL Server data store.
 
-**Status:** infrastructure (Terraform) and the GitLab-to-Azure trust bootstrap.
-Still to come: the GitLab pipeline, the WebGoat.NET overlay and build, and the
-SQL seed data.
+**Status:** infrastructure (Terraform), the GitLab-to-Azure trust bootstrap and
+the pipeline (`validate` → `plan` → manual `apply`; manual `destroy`). Still to
+come: the WebGoat.NET overlay, its build and deploy job, and the SQL seed data.
 
 ## What gets deployed
 
@@ -48,7 +48,18 @@ LAB_OWNER=jane-doe SUBSCRIPTION_ID=<lab-subscription> scripts/bootstrap-gitlab-o
 
 This creates `id-dcdti-{lab_owner}-ocio-plt-shared-iac-oidc`, trusts this
 project's `main` branch, and grants it Contributor + User Access Administrator.
-It prints the CI/CD variables to add. `scripts/cleanup-bootstrap.sh` undoes it.
+It prints the CI/CD variables to add (all **Protected**):
+
+| Variable | Value |
+|---|---|
+| `ARM_CLIENT_ID` / `ARM_TENANT_ID` / `ARM_SUBSCRIPTION_ID` | from the script |
+| `LAB_OWNER` | e.g. `jane-doe` |
+| `LAB_OWNER_EMAIL` | lab contact (tag) |
+| `OPERATOR_SOURCE_RANGES` | e.g. `203.0.113.7/32`: who may reach the web VM |
+| `LAB_TTL_DATE` | optional, `YYYY-MM-DD`: the lab subscription's expiry |
+
+Terraform state is GitLab-managed (`ocio-plt-{lab_owner}`).
+`scripts/cleanup-bootstrap.sh` undoes the bootstrap.
 
 ## Local use
 

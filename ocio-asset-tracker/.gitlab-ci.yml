@@ -1,0 +1,125 @@
+# =============================================================================
+# OCIO Enterprise IT Asset Tracker (org:ocio / sub_org:plt) - GitLab CI/CD
+#
+#   merge requests : validate only (no cloud access)
+#   main           : validate -> plan -> apply (manual)
+#   manual on main : destroy
+#
+# Same keyless pattern as the BGI portal: each Azure job exchanges its GitLab
+# OIDC token for an Entra token through the federated credential that
+# scripts/bootstrap-gitlab-oidc.sh created, which trusts only this project's
+# default branch. Azure jobs are skipped until ARM_CLIENT_ID, ARM_TENANT_ID,
+# ARM_SUBSCRIPTION_ID and LAB_OWNER are set as CI/CD variables.
+#
+# Next: the app deploy job (WebGoat.NET overlay built and published on the web
+# VM through Azure Run Command) and the SQL seed (DCDTI-STD-001 §7.1).
+# =============================================================================
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [validate, plan, apply, teardown]
+
+variables:
+  TF_VERSION: "1.17.3"
+  TF_DIR: infra/terraform
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # GitLab-managed Terraform state, one state per lab_owner
+  TF_STATE_NAME: ocio-plt-${LAB_OWNER}
+  TF_HTTP_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/${TF_STATE_NAME}
+  TF_HTTP_LOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_UNLOCK_ADDRESS: ${TF_HTTP_ADDRESS}/lock
+  TF_HTTP_LOCK_METHOD: POST
+  TF_HTTP_UNLOCK_METHOD: DELETE
+  TF_HTTP_USERNAME: gitlab-ci-token
+  TF_HTTP_PASSWORD: ${CI_JOB_TOKEN}
+  TF_HTTP_RETRY_WAIT_MIN: "5"
+  TF_VAR_subscription_id: ${ARM_SUBSCRIPTION_ID}
+  # OPERATOR_SOURCE_RANGES (CI/CD variable) becomes TF_VAR_operator_source_ranges
+  # in the Makefile: who may reach the web VM.
+
+default:
+  image: mcr.microsoft.com/azure-cli:2.94.1
+  interruptible: false
+
+.azure:
+  id_tokens:
+    AZURE_ID_TOKEN:
+      aud: api://AzureADTokenExchange
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+
+.tf-init: &tf-init
+  - printf 'terraform {\n  backend "http" {}\n}\n' > "$TF_DIR/backend_override.tf"
+  - terraform -chdir="$TF_DIR" init -input=false
+
+# --- validate ------------------------------------------------------------------
+
+validate:
+  stage: validate
+  interruptible: true
+  script:
+    - ci/install-tools.sh yor
+    - terraform -chdir="$TF_DIR" fmt -check -recursive
+    - make yor-check
+    - terraform -chdir="$TF_DIR" init -backend=false -input=false
+    - terraform -chdir="$TF_DIR" validate
+    - bash -n ci/*.sh scripts/*.sh
+
+# --- infrastructure ----------------------------------------------------------------
+
+plan:
+  stage: plan
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-plan
+  artifacts:
+    access: developer
+    expire_in: 1 day
+    paths:
+      - $TF_DIR/tfplan
+      - $TF_DIR/.terraform.lock.hcl
+
+apply:
+  stage: apply
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: [plan]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: false
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-apply
+    # Non-secret outputs only; the passwords stay in state.
+    - terraform -chdir="$TF_DIR" output resource_group_name
+    - terraform -chdir="$TF_DIR" output web_vm_name
+    - terraform -chdir="$TF_DIR" output sql_vm_name
+    - terraform -chdir="$TF_DIR" output web_url
+
+destroy:
+  stage: teardown
+  extends: .azure
+  resource_group: terraform-${LAB_OWNER}
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARM_CLIENT_ID && $ARM_TENANT_ID && $ARM_SUBSCRIPTION_ID && $LAB_OWNER
+      when: manual
+      allow_failure: true
+  variables:
+    TF_CLI_ARGS_destroy: -auto-approve
+  script:
+    - ci/install-tools.sh
+    - source ci/azure-login.sh "$ARM_CLIENT_ID"
+    - *tf-init
+    - make tf-destroy
