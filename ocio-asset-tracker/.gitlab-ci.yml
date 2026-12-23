@@ -70,7 +70,7 @@ validate:
     - terraform -chdir="$TF_DIR" validate
     - bash -n ci/*.sh scripts/*.sh
     # db/seed/02-seed.sql must match its generator
-    - cp db/seed/02-seed.sql /tmp/seed.committed && python3 scripts/gen-seed.py && cmp db/seed/02-seed.sql /tmp/seed.committed
+    - python3 scripts/gen-seed.py && git diff --exit-code -- db/seed/02-seed.sql
 
 # --- infrastructure ----------------------------------------------------------------
 
