@@ -112,7 +112,8 @@ apply:
     - terraform -chdir="$TF_DIR" output app_build_ref
     # Run Command reports script failures in its instance view; fail the job on them.
     - terraform -chdir="$TF_DIR" output -json deploy_status > build-deploy-status.json
-    - jq -r 'to_entries[] | "== \(.key): \(.value.state) exit \(.value.exit_code)\n\(.value.output)\(.value.error)"' build-deploy-status.json
+    - |
+      jq -r 'to_entries[] | "== \(.key): \(.value.state) exit \(.value.exit_code)\n\(.value.output)\(.value.error)"' build-deploy-status.json
     - jq -e 'all(.[]; .state == "Succeeded" and .exit_code == 0)' build-deploy-status.json > /dev/null
 
 destroy:
