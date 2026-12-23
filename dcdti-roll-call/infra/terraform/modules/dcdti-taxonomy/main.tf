@@ -2,8 +2,8 @@
 # dcdti-taxonomy
 #
 # Cloud-agnostic helper that turns a deployer's inputs into the DCDTI-STD-001
-# "Core Five" tags (org, sub_org, env, criticality, lab_owner) plus the
-# secondary operational keys (§2.2). It creates no resources, so the same module
+# rev 1.3 "Core Six" tags (org, division, sub_org, env, criticality,
+# lab_owner) plus the secondary operational keys (§2.2), including owned_by. It creates no resources, so the same module
 # can be reused by the AWS (bpi) and GCP modules later.
 #
 # Outputs come in two forms:
@@ -16,20 +16,40 @@ terraform {
 }
 
 variable "org" {
-  description = "Owning bureau (DCDTI-STD-001 §2.1)."
+  description = "The Department (DCDTI-STD-001 §2.1): always dcdti."
+  type        = string
+  default     = "dcdti"
+  validation {
+    condition     = var.org == "dcdti"
+    error_message = "org must be dcdti."
+  }
+}
+
+variable "division" {
+  description = "Owning office or bureau (DCDTI-STD-001 §2.1)."
   type        = string
   validation {
-    condition     = can(regex("^(dcdti|bgi|bpi|ocio)$", var.org))
-    error_message = "org must be one of: dcdti (department level), bgi, bpi, ocio."
+    condition     = can(regex("^(hq|bgi|bpi|ocio)$", var.division))
+    error_message = "division must be one of: hq, bgi, bpi, ocio."
   }
 }
 
 variable "sub_org" {
-  description = "Owning sub-organization (DCDTI-STD-001 §2.1)."
+  description = "Owning unit (DCDTI-STD-001 §2.1). Unit codes are unique Department-wide; the unit must belong to var.division."
   type        = string
   validation {
-    condition     = can(regex("^(hq|cpe|rpo|oao|sle|fdo|cso|plt)$", var.sub_org))
-    error_message = "sub_org must be one of: hq (department level), cpe, rpo, oao, sle, fdo, cso, plt."
+    condition     = can(regex("^(ost|cpe|rpo|oao|sle|fdo|cso|plt)$", var.sub_org))
+    error_message = "sub_org must be one of: ost, cpe, rpo, oao, sle, fdo, cso, plt."
+  }
+  # Parent rule (§1.1): keep this map in step with the spec.
+  validation {
+    condition = lookup({
+      ost = "hq"
+      cpe = "bgi", rpo = "bgi", oao = "bgi"
+      sle = "bpi", fdo = "bpi"
+      cso = "ocio", plt = "ocio"
+    }, var.sub_org, "") == var.division
+    error_message = "sub_org must belong to division (ost: hq; cpe/rpo/oao: bgi; sle/fdo: bpi; cso/plt: ocio)."
   }
 }
 
@@ -103,7 +123,9 @@ locals {
 
   labels = { for tier, t in local.tiers : tier => merge(local.optional_common, {
     org         = var.org
+    division    = var.division
     sub_org     = var.sub_org
+    owned_by    = var.sub_org # XSIAM reads owned_by into the asset Owners field (§2.2)
     env         = t.env
     criticality = t.criticality
     lab_owner   = var.lab_owner
@@ -129,9 +151,9 @@ output "aws_tags" {
   value       = local.azure_tags
 }
 
-output "core_five_keys" {
-  description = "The mandatory taxonomy keys, e.g. for policy assignments."
-  value       = ["org", "sub_org", "env", "criticality", "lab_owner"]
+output "core_keys" {
+  description = "The mandatory taxonomy keys (Core Six), e.g. for policy assignments."
+  value       = ["org", "division", "sub_org", "env", "criticality", "lab_owner"]
 }
 
 output "tiers" {

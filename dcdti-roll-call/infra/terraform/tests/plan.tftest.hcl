@@ -25,12 +25,12 @@ run "department_level_tags" {
   command = plan
 
   assert {
-    condition     = local.tags.org == "dcdti" && local.tags.sub_org == "hq" && local.tags.app == "dcdti-roll-call"
-    error_message = "Roll Call must be tagged org=dcdti, sub_org=hq, app=dcdti-roll-call."
+    condition     = local.tags.org == "dcdti" && local.tags.division == "hq" && local.tags.sub_org == "ost" && local.tags.owned_by == "ost" && local.tags.app == "dcdti-roll-call"
+    error_message = "Roll Call must be tagged org=dcdti, division=hq, sub_org=ost, owned_by=ost, app=dcdti-roll-call."
   }
   assert {
     condition     = local.tags.env == "prod" && local.tags.criticality == "high" && local.tags.lab_owner == "dgabel"
-    error_message = "Core Five tags wrong."
+    error_message = "Core Six tags wrong."
   }
   assert {
     condition     = !contains(keys(local.k8s_labels), "lab_owner_email")
@@ -81,4 +81,22 @@ run "rejects_bad_cidr" {
     operator_source_ranges = ["not-a-cidr"]
   }
   expect_failures = [var.operator_source_ranges]
+}
+
+# Taxonomy parent rule (DCDTI-STD-001 rev 1.3 §2.1): a unit must belong to
+# its division.
+run "rejects_unit_outside_its_division" {
+  command = plan
+
+  module {
+    source = "./modules/dcdti-taxonomy"
+  }
+
+  variables {
+    division  = "hq"
+    sub_org   = "cpe"
+    lab_owner = "dgabel"
+  }
+
+  expect_failures = [var.sub_org]
 }

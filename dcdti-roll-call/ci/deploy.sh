@@ -67,6 +67,13 @@ kubectl label namespace unguard --overwrite $(jq -r 'to_entries[] | "\(.key)=\(.
 mariadb_status=$(helm status unguard-mariadb -n unguard -o json 2>/dev/null | jq -r '.info.status // empty' || true)
 if [ "$mariadb_status" = deployed ] && [ "${MARIADB_REINSTALL:-0}" != 1 ]; then
   echo "unguard-mariadb already deployed; skipping (see comment in ci/deploy.sh)"
+  # Keep its taxonomy labels current without an upgrade: relabel the release's
+  # objects in place. Pod-template labels are left alone (changing them would
+  # restart the non-persistent database); a reinstall picks them up.
+  kubectl -n unguard label --overwrite \
+    statefulset,service,secret,configmap,serviceaccount,networkpolicy,poddisruptionbudget,pod \
+    -l app.kubernetes.io/instance=unguard-mariadb \
+    $(jq -r '(. + {component: "data-store"}) | to_entries[] | "\(.key)=\(.value)"' <<<"$labels")
 else
   [ -z "$mariadb_status" ] || helm uninstall unguard-mariadb -n unguard --wait
 # The password goes into a 0600 values file, never onto a command line or the log.

@@ -1,4 +1,4 @@
-# Roll Call: the Department's social feed (`org:dcdti` / `sub_org:hq`, AWS)
+# Roll Call: the Department's social feed (`division:hq` / `sub_org:ost`, AWS)
 
 > **Every voice, firmly attached.**
 
