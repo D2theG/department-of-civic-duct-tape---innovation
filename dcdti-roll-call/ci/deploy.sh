@@ -45,11 +45,15 @@ jq -n --argjson tags "$(jq '.aws_tags.value' <<<"$out")" --arg cluster "$cluster
       --arg region "$region" --arg vpc "$vpc_id" '{
   clusterName: $cluster, region: $region, vpcId: $vpc,
   serviceAccount: { create: true, name: "aws-load-balancer-controller" },
+  # Reuse the webhook TLS secret on upgrade; otherwise every upgrade issues a
+  # new CA and the webhook rejects calls until the pods pick up the new cert.
+  keepTLSSecret: true,
   defaultTags: ($tags + { component: "ingress" })
 }' > "$work/lbc.json"
 helm repo add eks https://aws.github.io/eks-charts --force-update >/dev/null
 helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
   --version 3.8.0 --namespace kube-system -f "$work/lbc.json" --wait --timeout 10m
+kubectl -n kube-system rollout status deployment/aws-load-balancer-controller --timeout 5m
 
 echo "== 4/5 MariaDB"
 labels=$(jq -c '.k8s_labels.value' <<<"$out")
