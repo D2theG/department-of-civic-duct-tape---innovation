@@ -55,15 +55,22 @@ echo "== 4/5 MariaDB"
 labels=$(jq -c '.k8s_labels.value' <<<"$out")
 kubectl create namespace unguard --dry-run=client -o yaml | kubectl apply -f -
 kubectl label namespace unguard --overwrite $(jq -r 'to_entries[] | "\(.key)=\(.value)"' <<<"$labels")
+# Install once. Chart 11.5.7 cannot upgrade a release without an app user:
+# common.secrets.passwords.manage fails when the existing secret lacks
+# "mariadb-password", whatever values are passed. Its values never change
+# between deploys, so a deployed release is left alone (MARIADB_REINSTALL=1
+# to uninstall and reinstall it; the database is not persistent).
+mariadb_status=$(helm status unguard-mariadb -n unguard -o json 2>/dev/null | jq -r '.info.status // empty' || true)
+if [ "$mariadb_status" = deployed ] && [ "${MARIADB_REINSTALL:-0}" != 1 ]; then
+  echo "unguard-mariadb already deployed; skipping (see comment in ci/deploy.sh)"
+else
+  [ -z "$mariadb_status" ] || helm uninstall unguard-mariadb -n unguard --wait
 # The password goes into a 0600 values file, never onto a command line or the log.
 umask 077
 aws secretsmanager get-secret-value --region "$region" --secret-id "$db_secret" \
   --query SecretString --output text \
   | jq -R --argjson labels "$labels" '{
-      # auth.password: chart 11.5.7 looks up "mariadb-password" on every
-      # upgrade even with no auth.username; supplying it satisfies the check
-      # and it is never stored (no app user is created).
-      auth: { rootPassword: ., password: . },
+      auth: { rootPassword: . },
       image: { repository: "bitnamilegacy/mariadb" },
       global: { security: { allowInsecureImages: true } },
       primary: { persistence: { enabled: false } },
@@ -72,6 +79,7 @@ aws secretsmanager get-secret-value --region "$region" --secret-id "$db_secret" 
 umask 022
 helm upgrade --install unguard-mariadb "$MARIADB_CHART" --version "$MARIADB_CHART_VERSION" \
   --namespace unguard -f "$work/mariadb.json" --wait --timeout 10m
+fi
 
 echo "== 5/5 Unguard (Roll Call)"
 jq -n --argjson labels "$labels" --arg repo "$ecr" --arg tag "$tag" \
