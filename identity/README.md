@@ -68,6 +68,32 @@ flowchart TD
 Group memberships from §4.2 (`grp-dcdti-…`, `pim-dcdti-…`) are a separate
 step and not set by this script.
 
+## GitLab members (no Entra ID federation)
+
+The GitLab groups are on gitlab.com Free, so there is no SSO or SCIM from
+Entra ID. Three personas get ordinary gitlab.com accounts instead, signed up
+with their sandbox e-mail addresses. The E5 sandbox has Exchange, so
+GitLab's confirmation e-mail arrives in the persona's Outlook mailbox, and
+their commits carry the same address as their Entra identity, which is how
+Cortex ties commits and merge requests to the persona.
+
+| Persona | Suggested username | Role | Project |
+|---|---|---|---|
+| Johanna Lorenz, Lead Portal Engineer | `jlorenz-dcdti` | Developer | `dcdti-bgi-citizen-portal-engineering/bgi-citizen-portal` |
+| Joni Sherman, AppSec & QA Engineer | `jsherman-dcdti` | Developer | `dcdti-bgi-citizen-portal-engineering/bgi-citizen-portal` |
+| Henrietta Mueller, Principal Ledger API Developer | `hmueller-dcdti` | Developer | the `bpi` app's project only (not BGI), to show bureau isolation |
+
+- **Developer on a protected `main`:** they push branches and open merge
+  requests, but cannot merge to `main`. Azure trusts only `main` pipelines,
+  so they cannot reach Azure or run `apply` either; the Maintainer merges.
+- **Seats:** a Free top-level group holds at most 5 members, counted per
+  top-level group. The BGI group then has the lab operator plus Johanna and
+  Joni.
+- **Verification:** GitLab may ask a new account to verify (phone or card)
+  before its merge request pipelines run on shared runners.
+- **Sign-in hygiene:** use one browser profile (or private window) per
+  persona so actions land on the right account.
+
 ## Apply
 
 From PowerShell 7 or Windows PowerShell 5.1, signed in as a User
