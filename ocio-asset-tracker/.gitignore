@@ -1,0 +1,15 @@
+build/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/tfplan
+infra/terraform/terraform.tfvars
+infra/terraform/backend.hcl
+infra/terraform/.terraform.tfstate.lock.info
+dist/
+__pycache__/
+*.pyc
+
+# GitLab CI writes this to select its HTTP state backend
+infra/terraform/backend_override.tf
+infra/terraform/.terraform.lock.hcl
