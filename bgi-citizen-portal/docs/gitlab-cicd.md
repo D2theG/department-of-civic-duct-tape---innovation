@@ -56,7 +56,7 @@ Copy Terraform init command*.
    | `ARM_SUBSCRIPTION_ID` | lab subscription ID |
    | `LAB_OWNER` | e.g. `jane-doe` |
    | `LAB_OWNER_EMAIL` | lab contact email (tag) |
-   | `DEV_LB_SOURCE_RANGES` | e.g. `203.0.113.7/32`. Who may reach the dev LoadBalancer. `deploy` is skipped without it. |
+   | `DEV_LB_SOURCE_RANGES` | e.g. `203.0.113.7/32`, or comma-separated CIDRs (`203.0.113.7/32,198.51.100.4/32`). Who may reach the dev LoadBalancer; also allowed through the storage firewalls. `deploy` is skipped without it. |
    | `LAB_TTL_DATE` | optional, `YYYY-MM-DD`: the `lab_ttl_date` tag. Set it to the date the lab subscription expires. Without it the date is "today + 7 days", which changes every tag on every new day's plan. |
    | `XSIAM_EGRESS_IPS` | optional, comma-separated IPs/CIDRs: the XSIAM collector's egress addresses. Opens the XSIAM checkpoint storage account's firewall (only that account) so the Event Hub collector can save checkpoints. |
    | `TF_VAR_aks_admin_group_object_ids` | optional, e.g. `["<entra-group-object-id>"]` |
@@ -89,7 +89,7 @@ subscription doesn't have. The stack copes with the common ones:
 
 | Guardrail | How the stack handles it |
 |---|---|
-| "Storage accounts should restrict network access" (deny) | Every storage account defaults to **deny**. Allowed: `storage_allowed_ip_ranges` (CI sets it to `DEV_LB_SOURCE_RANGES`), on the XSIAM checkpoint account also `xsiam_collector_ip_ranges` (CI: `XSIAM_EGRESS_IPS`), the AKS subnet (service endpoint), and trusted Azure services. Terraform manages storage through ARM only (`features.storage.data_plane_available = false`). |
+| "Storage accounts should restrict network access" (deny) | Every storage account defaults to **deny**. Allowed: `storage_allowed_ip_ranges` (the Makefile sets it from `DEV_LB_SOURCE_RANGES`), on the XSIAM checkpoint account also `xsiam_collector_ip_ranges` (CI: `XSIAM_EGRESS_IPS`), the AKS subnet (service endpoint), and trusted Azure services. Terraform manages storage through ARM only (`features.storage.data_plane_available = false`). |
 | Custom role definition limit reached | `use_custom_blob_tag_role = false` (the default) assigns built-in Storage Blob Data Owner in place of the narrow custom tag-writer role. |
 | Policy forces container registries private (Modify effect); Standard ACR can't be private | CI sets `TF_VAR_enable_acr=false`. Images go to this project's **GitLab Container Registry** (job token push); AKS pulls with a `read_registry` deploy token stored as the `bgi-registry-pull` secret on the portal service account. |
 | VM sizes restricted per subscription | Default node size is `Standard_D4s_v5`. Override with `TF_VAR_aks_node_vm_size`. |

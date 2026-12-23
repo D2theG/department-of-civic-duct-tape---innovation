@@ -24,13 +24,19 @@ LAB_OWNER_EMAIL  ?= $(shell git config user.email 2>/dev/null)
 LAB_TTL_DAYS     ?= 7
 LAB_TTL_DATE     ?= $(shell date -u -d "+$(LAB_TTL_DAYS) days" +%F 2>/dev/null || date -u -v+$(LAB_TTL_DAYS)d +%F)
 
-# Who may reach the web VM (HTTP, and RDP in the legacy posture). Default: your public IP.
+# Who may reach the web VM (HTTP, and RDP in the legacy posture): comma-separated
+# CIDRs. Default: your public IP.
 OPERATOR_SOURCE_RANGES ?= $(shell curl -fsS https://api.ipify.org 2>/dev/null | sed 's|$$|/32|')
 
 export TF_VAR_lab_owner              = $(LAB_OWNER)
 export TF_VAR_lab_owner_email        = $(LAB_OWNER_EMAIL)
 export TF_VAR_lab_ttl_date           = $(LAB_TTL_DATE)
-export TF_VAR_operator_source_ranges = $(if $(OPERATOR_SOURCE_RANGES),["$(OPERATOR_SOURCE_RANGES)"],[])
+# "a/32, b/32" (comma or space separated) -> ["a/32","b/32"] for TF_VAR_ lists
+comma := ,
+empty :=
+space := $(empty) $(empty)
+tf_list = [$(subst $(space),$(comma),$(patsubst %,"%",$(strip $(subst $(comma),$(space),$(1)))))]
+export TF_VAR_operator_source_ranges = $(call tf_list,$(OPERATOR_SOURCE_RANGES))
 
 tf_out = terraform -chdir=$(TF_DIR) output -raw $(1)
 

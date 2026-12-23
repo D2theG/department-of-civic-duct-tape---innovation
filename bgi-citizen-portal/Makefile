@@ -32,12 +32,20 @@ LAB_TTL_DATE     ?= $(shell date -u -d "+$(LAB_TTL_DAYS) days" +%F 2>/dev/null |
 # Source ranges allowed to reach the dev LoadBalancer. Default: your public IP.
 DEV_LB_SOURCE_RANGES ?= $(shell curl -fsS https://api.ipify.org 2>/dev/null | sed 's|$$|/32|')
 
+# "a/32, b/32" (comma or space separated) -> ["a/32","b/32"] for TF_VAR_ lists
+comma := ,
+empty :=
+space := $(empty) $(empty)
+tf_list = [$(subst $(space),$(comma),$(patsubst %,"%",$(strip $(subst $(comma),$(space),$(1)))))]
+
 # Image override, e.g. IMAGE=acrdcdtibgiabc123.azurecr.io/bgi/cpe/bgi-citizen-portal:sha-1a2b3c4
 IMAGE ?=
 
 export TF_VAR_lab_owner       = $(LAB_OWNER)
 export TF_VAR_lab_owner_email = $(LAB_OWNER_EMAIL)
 export TF_VAR_lab_ttl_date    = $(LAB_TTL_DATE)
+# Storage firewalls allow the same operator ranges as the dev LoadBalancer.
+export TF_VAR_storage_allowed_ip_ranges = $(call tf_list,$(DEV_LB_SOURCE_RANGES))
 
 tf_out = terraform -chdir=$(TF_DIR) output -raw $(1)
 tf_json = terraform -chdir=$(TF_DIR) output -json $(1)

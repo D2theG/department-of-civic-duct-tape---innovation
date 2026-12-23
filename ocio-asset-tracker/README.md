@@ -91,7 +91,7 @@ It prints the CI/CD variables to add (all **Protected**):
 | `ARM_CLIENT_ID` / `ARM_TENANT_ID` / `ARM_SUBSCRIPTION_ID` | from the script |
 | `LAB_OWNER` | e.g. `jane-doe` |
 | `LAB_OWNER_EMAIL` | lab contact (tag) |
-| `OPERATOR_SOURCE_RANGES` | e.g. `203.0.113.7/32`: who may reach the web VM |
+| `OPERATOR_SOURCE_RANGES` | e.g. `203.0.113.7/32`, or comma-separated CIDRs (`203.0.113.7/32,198.51.100.4/32`): who may reach the web VM |
 | `LAB_TTL_DATE` | optional, `YYYY-MM-DD`: the lab subscription's expiry |
 
 Terraform state is GitLab-managed (`ocio-plt-{lab_owner}`).

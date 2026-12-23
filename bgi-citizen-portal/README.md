@@ -117,7 +117,7 @@ Useful knobs (Make variables / `terraform.tfvars`):
 | `LAB_OWNER` | derived from `az account show` or `git config user.email` | the `lab_owner` slug |
 | `LAB_TTL_DAYS` | `7` | sets `lab_ttl_date` (today + N days) |
 | `LAB_TTL_DATE` | today + `LAB_TTL_DAYS` | fixed `lab_ttl_date`, e.g. the lab subscription's expiry (CI variable in GitLab) |
-| `DEV_LB_SOURCE_RANGES` | your public IP `/32` | `0.0.0.0/0` exposes dev to the whole internet |
+| `DEV_LB_SOURCE_RANGES` | your public IP `/32` (comma-separate several CIDRs) | `0.0.0.0/0` exposes dev to the whole internet |
 | `IMAGE` | upstream `bkimminich/juice-shop:v20.5.0` | e.g. the ACR `sha-…` image once `Dockerfile.bgi` exists |
 | `enable_cspm_misconfigs` | `true` | `false` gives a clean baseline |
 | `enable_xsiam_eventhub` | `true` | turn off the Event Hub and diagnostic settings |
