@@ -38,3 +38,23 @@ output "sql_login" {
   value       = { username = azurerm_mssql_virtual_machine.sql.sql_connectivity_update_username, password = random_password.sql_login.result }
   sensitive   = true
 }
+
+output "deploy_status" {
+  description = "Result of the last Run Command deploy on each VM (CI fails the apply unless both succeeded)."
+  value = {
+    for k, rc in {
+      sql = azurerm_virtual_machine_run_command.sql_seed
+      web = azurerm_virtual_machine_run_command.web_app
+      } : k => {
+      state     = try(rc.instance_view[0].execution_state, "unknown")
+      exit_code = try(rc.instance_view[0].exit_code, -1)
+      output    = try(rc.instance_view[0].output, "")
+      error     = try(rc.instance_view[0].error_message, "")
+    }
+  }
+}
+
+output "app_build_ref" {
+  description = "Content hash of app/ as deployed (shown in the app footer)."
+  value       = local.app_build_ref
+}

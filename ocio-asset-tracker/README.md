@@ -6,9 +6,43 @@ ASP.NET Web Forms app on Windows Server VMs, next to the containerized BGI
 portal. It gives the lab Windows endpoints for Cortex XDR, VM posture findings,
 and a SQL Server data store.
 
-**Status:** infrastructure (Terraform), the GitLab-to-Azure trust bootstrap and
-the pipeline (`validate` → `plan` → manual `apply`; manual `destroy`). Still to
-come: the WebGoat.NET overlay, its build and deploy job, and the SQL seed data.
+A purpose-built, **deliberately vulnerable** app (original code, in the spirit of
+OWASP WebGoat.NET). Keep it behind `operator_source_ranges`.
+
+## The app
+
+| Page | What it does | Planted weakness |
+|---|---|---|
+| `/Login.aspx` | Sign in | SQL injection: `' OR 1=1 --` signs you in; DB errors shown |
+| `/Default.aspx` | Dashboard | |
+| `/Assets.aspx?q=` | Search 200 assets | SQL injection: `UNION SELECT` reaches licences and password hashes |
+| `/Asset.aspx?id=` | Asset, assignment history, notes | Any id opens; notes allow raw HTML (stored XSS) |
+| `/Licenses.aspx` | Licences, keys masked | |
+| `/Export.ashx?format=csv` | Licence export | No sign-in needed; full keys |
+| `/Admin/Users.aspx` | App users and MD5 hashes | Trusts the `AT_Role` cookie: set it to `admin` |
+| `/trace.axd` | ASP.NET trace | Legacy posture only: request details, including cookies |
+
+Demo accounts (fictitious, unsalted MD5 in `dbo.AppUsers`):
+
+| User | Password | Role |
+|---|---|---|
+| `dsiciliani` | `Tape4Ever!` | admin (Diego Siciliani) |
+| `asset.clerk` | `Welcome1` | clerk |
+| `pfernandez` | `Secretary2026` | viewer (Patti Fernandez) |
+| `jlorenz` | `PortalLead#1` | viewer (Johanna Lorenz) |
+| `svc_inventory` | `inventory` | clerk (service account) |
+
+Data (`db/seed/`, all fictitious): 53 employees (the 16 sandbox personas plus
+generated staff), 200 assets, 166 assignments, 40 software licences with
+synthetic keys, 25 notes. `02-seed.sql` comes from `scripts/gen-seed.py`;
+edit the generator and re-run it, never the SQL (CI checks they match).
+
+**How it deploys:** Terraform (`infra/terraform/deploy.tf`) embeds `app/` and
+`db/seed/` in `scripts/deploy-sql.ps1` and `scripts/deploy-web.ps1` and runs
+them through Azure managed Run Command, so `apply` deploys everything. IIS
+compiles the pages on first request (C# 5, no build tools). Changing a seed
+file re-runs the SQL script, which **recreates the database** (notes typed in
+the app are lost). The footer shows the build (a hash of `app/`) and posture.
 
 ## What gets deployed
 
@@ -20,6 +54,7 @@ come: the WebGoat.NET overlay, its build and deploy job, and the SQL seed data.
 | Web VM | `vm-dcdti-{lab_owner}-ocio-web` (`ASTWEB01`) | Windows Server 2022 Azure Edition, IIS + ASP.NET 4.8, public IP, trusted launch |
 | SQL VM | `vm-dcdti-{lab_owner}-ocio-sql` (`ASTSQL01`) | SQL Server 2022 Developer, no public IP, mixed-mode auth (SQL IaaS Agent) |
 | Web VM identity | `id-dcdti-{lab_owner}-ocio-plt-prod-web-vm` | `Contributor` on the RG in the legacy posture, `Reader` otherwise |
+| Run Commands | `deploy-asset-tracker-db` / `deploy-asset-tracker-web` | Deploy the database (SQL VM) and the app (web VM) |
 
 Every taggable resource carries the taxonomy tags, `app = ocio-asset-tracker`,
 a `component` (`platform`, `compute`, `identity`, `data-store`) and a Yor
@@ -32,6 +67,7 @@ a `component` (`platform`, `compute`, `identity`, `data-store`) and a Yor
 | RDP to the web VM | Open to `operator_source_ranges` | Closed (Azure Run Command only) |
 | OS patching | Manual, automatic updates off | Platform / OS managed |
 | Web VM identity | `Contributor` on the RG | `Reader` on the RG |
+| ASP.NET errors | Debug on, full errors, remote `trace.axd` | Debug off, generic errors, no trace |
 
 `encryption_at_host` is a separate variable (default `false`): it needs the
 `EncryptionAtHost` feature registered on the subscription.

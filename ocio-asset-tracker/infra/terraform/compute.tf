@@ -187,7 +187,7 @@ resource "azurerm_mssql_virtual_machine" "sql" {
   sql_license_type                 = "PAYG"
   sql_connectivity_type            = "PRIVATE"
   sql_connectivity_port            = 1433
-  sql_connectivity_update_username = "assettracker"
+  sql_connectivity_update_username = local.sql_login
   sql_connectivity_update_password = random_password.sql_login.result
 
   tags = merge(local.tags, { component = local.component.data_store, data_class = "internal" }, {

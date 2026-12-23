@@ -40,6 +40,10 @@ locals {
     id_web   = "id-dcdti-${local.lo}-ocio-plt-prod-web-vm"
   }
 
+  # SQL login the app uses (created by the SQL IaaS Agent; sysadmin, which is
+  # itself a legacy-posture finding).
+  sql_login = "assettracker"
+
   # Windows computer names: 15 characters at most (DCDTI-STD-001 §7.2).
   computer_names = {
     web = "ASTWEB01"

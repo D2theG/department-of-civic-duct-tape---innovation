@@ -15,6 +15,7 @@ for extra in "$@"; do
     docker) pkgs+=(moby-cli moby-buildx) ;;
     kube) ;;
     yor) pkgs+=(tar gzip) ;;
+    python) pkgs+=(python3) ;;
     *) echo "unknown tool set: $extra" >&2; exit 2 ;;
   esac
 done
