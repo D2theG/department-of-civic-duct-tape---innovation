@@ -1,0 +1,16 @@
+build/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/tfplan
+infra/terraform/terraform.tfvars
+infra/terraform/backend.hcl
+infra/terraform/.terraform.tfstate.lock.info
+dist/
+__pycache__/
+*.pyc
+
+# CodeBuild writes this to select the S3 state backend
+infra/terraform/backend_override.tf
+infra/terraform/.terraform.lock.hcl
+upstream/

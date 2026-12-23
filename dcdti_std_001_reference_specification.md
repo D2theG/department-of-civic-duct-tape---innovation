@@ -16,6 +16,7 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 | Tier | Parent | Canonical Code | Full Official Name | Primary Cloud Anchor | Functional Orientation & Lab Security Role | Official Tagline |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Cabinet Agency (Root)** | Executive Branch | `agency: dcdti` | **Department of Civic Duct Tape & Innovation** | Multi-Cloud Root (AWS Org / GCP Org / Azure Tenant) | Federal parent department & federated identity root (`dcdti.gov.example`) | *"Holding Modern Governance Together, One Roll at a Time."* |
+| **Sub-Org 0A (Department HQ)** | `agency: dcdti` | `org: dcdti` / `sub_org: hq` | **Department Headquarters** | **AWS (EKS + CodeCommit)** | Department-level public engagement owned by the Secretary's office; owns **App 4 (`dcdti-roll-call`)**, the Department's public social feed, and its AWS-native CI/CD | *"Every Voice, Firmly Attached."* |
 | **Org 1 (Operating Bureau)** | `dcdti` | `org: bgi` | **Bureau of Good Intentions** | **Microsoft Azure** | Public citizen services, municipal permitting, and external portal risk owner | *"Meaning Well Since Fiscal Year 1974."* |
 | **Sub-Org 1A (App Dev)** | `org: bgi` | `sub_org: cpe` | **Citizen Portal Engineering** | **Azure (AKS + Blob)** | Owns **App 1 (`bgi-citizen-portal`)**, AKS namespaces, CI/CD pipelines, and citizen DSPM Blob stores | *"Move Fast and Patch Things."* |
 | **Sub-Org 1B (Business Ops)** | `org: bgi` | `sub_org: rpo` | **Requisition & Permit Operations** | Azure / SaaS | Non-technical caseworkers generating baseline administrative portal & storage read telemetry | *"Every Waiver Stamped Eventually."* |
@@ -64,8 +65,8 @@ Every taggable AWS, GCP, and Azure resource, Kubernetes namespace/pod, seeded ob
 | :--- | :--- | :--- | :--- |
 | **`lab_owner_email`** | Standard email (`jane.doe@company.com`) | AWS Tags & Azure RG Tags *(omitted on GCP/K8s due to `@` character restrictions)* | Routable contact for FinOps billing alerts and idle-lab reaper notifications. |
 | **`lab_ttl_date`** | `^\d{4}-\d{2}-\d{2}$` (`2026-12-27`) | AWS Account/Resource Tags, GCP Labels, Azure RGs | Target expiration date for automated multi-cloud cleanup scripts. |
-| **`app`** | `bgi-citizen-portal`, `bpi-adhesive-ledger`, `ocio-asset-tracker`, `xsiam-telemetry` | AWS/GCP/Azure resources, K8s `app.kubernetes.io/name`, OCI labels | Links source repo, container image, running K8s workload, and data stores into one application entity. Tag a resource with the app it serves, not the team that runs it (that is `org`/`sub_org`): telemetry plumbing deployed for one app carries that app's slug. `xsiam-telemetry` is reserved for telemetry shared by several apps. |
-| **`component`** | `platform`, `compute`, `identity`, `data-store`, `xsiam-telemetry` | AWS/GCP/Azure resources (every taggable resource); same idea as the K8s `app.kubernetes.io/component` label | What the resource does inside its app: `platform` (resource group, network, cluster, registry), `compute` (virtual machines that run the application tier), `identity` (managed identities), `data-store` (application data storage, including database servers), `xsiam-telemetry` (log transport and collector state). Lets Cortex group or filter one app's assets by layer. |
+| **`app`** | `bgi-citizen-portal`, `bpi-adhesive-ledger`, `ocio-asset-tracker`, `dcdti-roll-call`, `xsiam-telemetry` | AWS/GCP/Azure resources, K8s `app.kubernetes.io/name`, OCI labels | Links source repo, container image, running K8s workload, and data stores into one application entity. Tag a resource with the app it serves, not the team that runs it (that is `org`/`sub_org`): telemetry plumbing deployed for one app carries that app's slug. `xsiam-telemetry` is reserved for telemetry shared by several apps. |
+| **`component`** | `platform`, `compute`, `identity`, `data-store`, `xsiam-telemetry`; App 4 adds `cluster`, `registry`, `pipeline`, `state`, `ingress`, `workload` | AWS/GCP/Azure resources (every taggable resource); same idea as the K8s `app.kubernetes.io/component` label | What the resource does inside its app: `platform` (resource group, network, cluster, registry), `compute` (virtual machines that run the application tier), `identity` (managed identities), `data-store` (application data storage, including database servers), `xsiam-telemetry` (log transport and collector state). App 4 splits `platform` further: `cluster` (EKS control plane, nodes, add-ons), `registry` (ECR), `pipeline` (CodeCommit, CodePipeline, CodeBuild), `state` (Terraform state bucket), `ingress` (ALB), `workload` (Kubernetes objects). Lets Cortex group or filter one app's assets by layer. |
 | **`data_class`** | `public`, `internal`, `citizen-pii-synthetic`, `cui-synthetic`, `audit-telemetry` | S3 Buckets, GCS Buckets, Azure Storage Accounts | Compares declared tag intent (`data_class`) against actual DSPM content classification findings. |
 | **`sec_plane`** | `cortex-native`, `prisma-bridge-eval` | Optional resource/connector scoping tag | Marks specific workloads included in scoped **Prisma Cloud → Cortex Cloud** parity/migration tests. |
 | **`managed_by`** | `terraform`, `kustomize`, `manual-rogue` | AWS, GCP, Azure & K8s manifests | Highlights out-of-band console drift (`manual-rogue`) during CSPM governance demos. |
@@ -140,18 +141,18 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 
 ## 5. Multi-Cloud Application Portfolio Mapping
 
-| Portfolio Attribute | Application 1 (Azure Flagship Deep-Dive) | Application 2 (AWS / GCP Multi-Cloud Companion) | Application 3 (Azure Windows / IaaS) |
-| :--- | :--- | :--- | :--- |
-| **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** | **`ocio-asset-tracker`** |
-| **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API | OCIO Enterprise IT Asset Tracker |
-| **Owning `org` / `sub_org`** | `org: bgi` / `sub_org: cpe` | `org: bpi` / `sub_org: sle` | `org: ocio` / `sub_org: plt` |
-| **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) | **Microsoft Azure** (Windows Server 2022 VMs: IIS web tier + SQL Server 2022) |
-| **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API | Agency staff check out, assign and retire laptops, kiosks, servers and software licences; OCIO tracks the hardware estate, including the 1998 middleware server nobody may reboot |
-| **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** | **Purpose-built, deliberately vulnerable** ASP.NET Web Forms app (.NET Framework 4.8, SQL Server), in the spirit of OWASP WebGoat.NET |
-| **Kubernetes Namespaces** | `bgi-citizen-portal-dev`, `bgi-citizen-portal-stage`, `bgi-citizen-portal-prod` (on AKS) | `bpi-adhesive-ledger-dev`, `bpi-adhesive-ledger-stage`, `bpi-adhesive-ledger-prod` (on EKS / GKE) | None: IaaS VMs (`vm-dcdti-{lab_owner}-ocio-web`, `vm-dcdti-{lab_owner}-ocio-sql`), single `prod` environment |
-| **DSPM Data Stores** | Per-env Azure Blob Storage (`stbgicpe{env}{suffix}` / `bgi-citizen-filings`) | Per-env AWS S3 (`dcdti-{lab_owner}-bpi-sle-{env}`) & GCP GCS buckets with synthetic vendor ACH/EIN fixtures | SQL Server database `AssetTracker` on the SQL VM, with synthetic assignee records and licence keys |
-| **XSIAM Raw Log Dataset** | `bgi_citizen_portal_raw` (`vendor="bgi"`, `product="citizen_portal"`) | `bpi_adhesive_ledger_raw` (`vendor="bpi"`, `product="adhesive_ledger"`) | Cortex XDR agent telemetry (Windows endpoints); IIS W3C logs deferred, like portal app logs |
-| **Prisma → Cortex Bridging Use Case** | Compare Azure CSPM rules, AKS Defender vs. Cortex XDR K8s Agent, and Node/Angular AppSec PR scanning | Compare multi-cloud AWS/GCP IAM effective-permissions, API security discovery, and S3/GCS DSPM parity | Compare VM vulnerability and posture findings (open RDP, unpatched OS, over-scoped VM identity) and Windows endpoint protection |
+| Portfolio Attribute | Application 1 (Azure Flagship Deep-Dive) | Application 2 (AWS / GCP Multi-Cloud Companion) | Application 3 (Azure Windows / IaaS) | Application 4 (AWS Department Social) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** | **`ocio-asset-tracker`** | **`dcdti-roll-call`** |
+| **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API | OCIO Enterprise IT Asset Tracker | Roll Call: the Department's social feed |
+| **Owning `org` / `sub_org`** | `org: bgi` / `sub_org: cpe` | `org: bpi` / `sub_org: sle` | `org: ocio` / `sub_org: plt` | `org: dcdti` / `sub_org: hq` (department level) |
+| **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) | **Microsoft Azure** (Windows Server 2022 VMs: IIS web tier + SQL Server 2022) | **AWS** (EKS, ECR, ALB; CodeCommit + CodePipeline + CodeBuild) |
+| **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API | Agency staff check out, assign and retire laptops, kiosks, servers and software licences; OCIO tracks the hardware estate, including the 1998 middleware server nobody may reboot | Citizens and staff post "strips", stick (like) them and follow constituents on the Department's official public social network |
+| **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** | **Purpose-built, deliberately vulnerable** ASP.NET Web Forms app (.NET Framework 4.8, SQL Server), in the spirit of OWASP WebGoat.NET | **Unguard** (Dynatrace, Apache 2.0, `v0.26.0` pinned by commit): polyglot microservices; only the Next.js frontend is rebranded |
+| **Kubernetes Namespaces** | `bgi-citizen-portal-dev`, `bgi-citizen-portal-stage`, `bgi-citizen-portal-prod` (on AKS) | `bpi-adhesive-ledger-dev`, `bpi-adhesive-ledger-stage`, `bpi-adhesive-ledger-prod` (on EKS / GKE) | None: IaaS VMs (`vm-dcdti-{lab_owner}-ocio-web`, `vm-dcdti-{lab_owner}-ocio-sql`), single `prod` environment | `unguard` on EKS (`eks-dcdti-{lab_owner}-roll-call`), single `prod` environment |
+| **DSPM Data Stores** | Per-env Azure Blob Storage (`stbgicpe{env}{suffix}` / `bgi-citizen-filings`) | Per-env AWS S3 (`dcdti-{lab_owner}-bpi-sle-{env}`) & GCP GCS buckets with synthetic vendor ACH/EIN fixtures | SQL Server database `AssetTracker` on the SQL VM, with synthetic assignee records and licence keys | In-cluster MariaDB (memberships, likes, user accounts), Redis (posts), H2 (bios), payment-service card data: all synthetic |
+| **XSIAM Raw Log Dataset** | `bgi_citizen_portal_raw` (`vendor="bgi"`, `product="citizen_portal"`) | `bpi_adhesive_ledger_raw` (`vendor="bpi"`, `product="adhesive_ledger"`) | Cortex XDR agent telemetry (Windows endpoints); IIS W3C logs deferred, like portal app logs | EKS control-plane logs, VPC flow logs and CloudTrail via Cortex AWS onboarding; app logs deferred |
+| **Prisma → Cortex Bridging Use Case** | Compare Azure CSPM rules, AKS Defender vs. Cortex XDR K8s Agent, and Node/Angular AppSec PR scanning | Compare multi-cloud AWS/GCP IAM effective-permissions, API security discovery, and S3/GCS DSPM parity | Compare VM vulnerability and posture findings (open RDP, unpatched OS, over-scoped VM identity) and Windows endpoint protection | Compare EKS/IAM posture, CI/CD security on an AWS-native pipeline (CodeCommit/CodeBuild), container image and runtime findings across Java/.NET/Node/PHP/Go/Python services |
 
 ---
 
@@ -271,3 +272,62 @@ The asset tracker has one environment, so instead of a dev → prod gradient it 
 | **Windows Endpoint Telemetry** | Both VMs | Real-time | Cortex XDR agent | Cortex XSIAM / XDR endpoint datasets | XDR endpoint tags `org`, `sub_org`, `env`, `lab_owner` |
 | **IIS Access Logs** | `C:\inetpub\logs\LogFiles\W3SVC*` | Real-time | *Deferred* (app-level logs, like the portal's) | — | — |
 | **Azure Control Plane** | Activity Log | Real-time | Cortex Azure onboarding | Cortex Cloud / XSIAM | Resource ARM `tags` |
+
+---
+
+## 8. Detailed Engineering & Resource Mapping: `dcdti-roll-call` (`org:dcdti` / `sub_org:hq` on AWS)
+
+Roll Call is the Department's official public social feed ("Every voice, firmly attached"), run at department level by Headquarters. It is the lab's AWS workload and deliberately uses a different toolchain from Apps 1 and 3: source in **AWS CodeCommit**, CI/CD in **CodePipeline + CodeBuild**, workload on **EKS**. That gives Cortex a second VCS and pipeline to discover, and a polyglot microservice estate (Java, .NET, Node.js, PHP, Go, Python) for image and runtime findings.
+
+### 8.1 Source Repository, Build & Deployment Coordinates
+
+| Engineering Artifact | Canonical Value / Path | Notes & Multi-Operator Operational Convention |
+| :--- | :--- | :--- |
+| **Repository** | CodeCommit `dcdti-roll-call` (one per account and region); source of truth in the monorepo folder `dcdti-roll-call/` | `scripts/push-to-codecommit.sh` publishes the folder as the repository root; every push to `main` starts the pipeline (EventBridge rule) |
+| **Git Credential** | Secrets Manager `dcdti/{lab_owner}/roll-call/codecommit-https` | IAM service-specific credential for HTTPS Git, generated by `scripts/bootstrap-aws.sh` for the push user `dcdti-{lab_owner}-roll-call-git`, which can only `GitPull`/`GitPush` this repository. Never printed; rotate with `ROTATE_GIT_CREDENTIAL=1` |
+| **Pipeline** | CodePipeline V2 `dcdti-{lab_owner}-roll-call` (`ci/pipeline.yaml`, CloudFormation stack `dcdti-{lab_owner}-roll-call-pipeline`) | Source → Plan (fmt, validate, `terraform test` with mocked AWS, overlay fit, plan) → manual approval → Apply (the approved plan file) → Deploy. Destroy is a separate, manually started CodeBuild project |
+| **Upstream Baseline** | Unguard, commit `0620b52a` (`v0.26.0`), pinned in `upstream.env` | Cloned at build time, never vendored. Chart from the same commit; all images from `ghcr.io/dynatrace-oss/unguard` except the frontend |
+| **Branding** | `overlays/roll-call/` (`apply.py` + `assets/`) | Logo, icons and favicon plus 38 exact-match text edits on the Next.js frontend; any edit that no longer matches fails the build. Rebuilt image in ECR `dcdti-{lab_owner}/roll-call-frontend`, tagged `0.26.0-rc-{commit}` |
+| **Terraform State** | S3 `dcdti-tfstate-{account}-{region}`, key `dcdti-roll-call/{lab_owner}/terraform.tfstate` | Versioned, encrypted, private; S3-native locking |
+| **Region** | Any region with EKS and CodeCommit; default `us-east-2` | The pipeline runs in the bootstrapped region and passes it to Terraform |
+| **Pipeline Auth Identity** | IAM role `dcdti-{lab_owner}-roll-call-codebuild` | CodeBuild service role; no static keys. Becomes EKS cluster admin as the cluster creator |
+
+### 8.2 AWS & Kubernetes Resource Inventory (single `prod` environment)
+
+| Resource | Name | `component` |
+| :--- | :--- | :--- |
+| VPC, 2 public subnets, IGW, flow logs | `vpc-dcdti-{lab_owner}-roll-call` | `platform` |
+| EKS cluster (API auth mode, control-plane logs) | `eks-dcdti-{lab_owner}-roll-call` | `cluster` |
+| Managed node group (2× t3.large, AL2023) | `ng-dcdti-{lab_owner}-roll-call` | `cluster` |
+| IAM roles: cluster, node, LB controller (Pod Identity), flow logs | `dcdti-{lab_owner}-roll-call-*` | `identity` |
+| ECR repository | `dcdti-{lab_owner}/roll-call-frontend` | `registry` |
+| Application Load Balancer (created by the LB controller) | `alb-dcdti-{lab_owner}-roll-call` | `ingress` |
+| MariaDB root password | Secrets Manager `dcdti/{lab_owner}/roll-call/mariadb-root` | `data-store` |
+| CodeCommit, CodePipeline, CodeBuild, Parameter Store knobs | stack `dcdti-{lab_owner}-roll-call-pipeline` | `pipeline` |
+| Kubernetes namespace `unguard`: 12 deployments, user-simulator CronJob, MariaDB StatefulSet | Helm releases `unguard`, `unguard-mariadb` | `workload` / `data-store` (labels) |
+
+AWS resources take the taxonomy tags from the provider's `default_tags`; the ALB through the controller's `defaultTags`; Kubernetes objects carry them as labels (no `lab_owner_email`).
+
+### 8.3 Security Posture (deliberate findings)
+
+| Area | Setting | Finding it produces |
+| :--- | :--- | :--- |
+| CI/CD identity | CodeBuild role has `AdministratorAccess` | Over-privileged pipeline role |
+| EKS API | Public endpoint open to `0.0.0.0/0` (CodeBuild has no fixed egress IP) | Publicly reachable control plane |
+| Nodes | Public subnets with public IPs, no NAT | Internet-exposed worker nodes |
+| Ingress | Internet-facing ALB, HTTP only, `inbound-cidrs` = operator ranges | No TLS on a public listener |
+| Database | In-cluster MariaDB, no TLS, no persistence, legacy Bitnami image | Outdated image, unencrypted data in transit |
+| Git access | Long-lived IAM user credential (required for CodeCommit HTTPS Git), scoped to one repository | Long-lived credential on an IAM user |
+| Application | Unguard: JWT key confusion, SSRF, SQL injection in five services, vulnerable jackson-databind, card data in payment-service | AppSec, image and runtime detections |
+
+Optional demo traffic: the user simulator is always on; the malicious load generator (CMD/JNDI/SQL injection) is off by default (`maliciousLoadGenerator.enabled`).
+
+### 8.4 Telemetry & DSPM Data Reference (`dcdti-roll-call`)
+
+| Source | Location | Collector | Notes |
+| :--- | :--- | :--- | :--- |
+| EKS control plane | CloudWatch `/aws/eks/eks-dcdti-{lab_owner}-roll-call/cluster` (api, audit, authenticator) | Cortex AWS onboarding | 14-day retention |
+| VPC flow logs | CloudWatch `/dcdti/{lab_owner}/roll-call/vpc-flow` | Cortex AWS onboarding | All traffic |
+| Pipeline | CloudWatch `/dcdti/{lab_owner}/roll-call/codebuild`; CloudTrail (CodeCommit Git push/pull, CodePipeline approvals) | Cortex AWS onboarding / CI/CD discovery | |
+| Application data | MariaDB, Redis, H2 inside the cluster | Cortex Cloud (Kubernetes) *(DSPM coverage of in-cluster databases to be confirmed)* | Synthetic users from registration and the user simulator; synthetic card numbers in payment-service |
+| Workload runtime | EKS nodes (SSM-managed) | Cortex XDR Kubernetes agent *(to be installed)* | |

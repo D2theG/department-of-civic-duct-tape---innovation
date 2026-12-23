@@ -1,0 +1,348 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Roll Call (dcdti / hq): CodeCommit source, CodePipeline + CodeBuild CI/CD and
+  the CodeCommit push user (DCDTI-STD-001 §8.1). Deployed once per account and
+  region by scripts/bootstrap-aws.sh; everything else is Terraform run by this
+  pipeline.
+
+Parameters:
+  LabOwner:
+    Type: String
+    AllowedPattern: "^[a-z][a-z0-9-]{0,18}[a-z0-9]$"
+    Description: Normalized lab owner slug (DCDTI-STD-001 §2.1).
+  LabOwnerEmail:
+    Type: String
+    Description: lab_owner_email tag.
+  LabTtlDate:
+    Type: String
+    AllowedPattern: "^\\d{4}-\\d{2}-\\d{2}$"
+    Description: lab_ttl_date tag (YYYY-MM-DD).
+  OperatorSourceRanges:
+    Type: String
+    Description: Comma-separated CIDRs that may reach the site (your public IP as x.x.x.x/32).
+  EksAdminPrincipals:
+    Type: String
+    Default: "none"
+    Description: Comma-separated IAM role/user ARNs given cluster-admin on EKS (for kubectl), or "none".
+  StateBucket:
+    Type: String
+    Description: S3 bucket for Terraform state (created by the bootstrap script).
+  RepositoryName:
+    Type: String
+    Default: dcdti-roll-call
+
+Resources:
+  # --- source ----------------------------------------------------------------------
+  Repository:
+    Type: AWS::CodeCommit::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: !Ref RepositoryName
+      RepositoryDescription: Roll Call, the official social feed of the Department of Civic Duct Tape & Innovation (deliberately vulnerable lab app).
+
+  # Push user for Git over HTTPS. scripts/bootstrap-aws.sh generates its
+  # CodeCommit service-specific credential and stores it in GitCredentialSecret.
+  GitUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Sub dcdti-${LabOwner}-roll-call-git
+      Policies:
+        - PolicyName: codecommit-this-repo-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [codecommit:GitPull, codecommit:GitPush]
+                Resource: !GetAtt Repository.Arn
+
+  GitCredentialSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub dcdti/${LabOwner}/roll-call/codecommit-https
+      Description: HTTPS Git credential for the Roll Call CodeCommit repository (written by scripts/bootstrap-aws.sh).
+      SecretString: '{"status":"pending bootstrap"}'
+
+  # --- lab knobs, read by CodeBuild at run time (edit in Parameter Store) -----------
+  OperatorSourceRangesParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /dcdti/${LabOwner}/roll-call/operator-source-ranges
+      Type: String
+      Value: !Ref OperatorSourceRanges
+  LabOwnerEmailParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /dcdti/${LabOwner}/roll-call/lab-owner-email
+      Type: String
+      Value: !Ref LabOwnerEmail
+  LabTtlDateParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /dcdti/${LabOwner}/roll-call/lab-ttl-date
+      Type: String
+      Value: !Ref LabTtlDate
+  EksAdminPrincipalsParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /dcdti/${LabOwner}/roll-call/eks-admin-principals
+      Type: String
+      Value: !Ref EksAdminPrincipals
+
+  # --- artifacts --------------------------------------------------------------------
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-pipeline-artifacts
+            Status: Enabled
+            ExpirationInDays: 14
+
+  # --- build ------------------------------------------------------------------------
+  # Lab simplification, recorded as a finding in DCDTI-STD-001 §8.3: the build
+  # role is AdministratorAccess (it creates VPCs, EKS, IAM roles and ECR).
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub dcdti-${LabOwner}-roll-call-codebuild
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: codebuild.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess
+
+  BuildLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /dcdti/${LabOwner}/roll-call/codebuild
+      RetentionInDays: 14
+
+  PlanProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub dcdti-${LabOwner}-roll-call-plan
+      ServiceRole: !GetAtt BuildRole.Arn
+      Source: { Type: CODEPIPELINE, BuildSpec: ci/buildspec-plan.yml }
+      Artifacts: { Type: CODEPIPELINE }
+      TimeoutInMinutes: 30
+      LogsConfig:
+        CloudWatchLogs: { Status: ENABLED, GroupName: !Ref BuildLogGroup, StreamName: plan }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        EnvironmentVariables:
+          - { Name: LAB_OWNER, Type: PLAINTEXT, Value: !Ref LabOwner }
+          - { Name: TF_STATE_BUCKET, Type: PLAINTEXT, Value: !Ref StateBucket }
+          - { Name: OPERATOR_SOURCE_RANGES, Type: PARAMETER_STORE, Value: !Ref OperatorSourceRangesParam }
+          - { Name: LAB_OWNER_EMAIL, Type: PARAMETER_STORE, Value: !Ref LabOwnerEmailParam }
+          - { Name: LAB_TTL_DATE, Type: PARAMETER_STORE, Value: !Ref LabTtlDateParam }
+          - { Name: EKS_ADMIN_PRINCIPALS, Type: PARAMETER_STORE, Value: !Ref EksAdminPrincipalsParam }
+
+  ApplyProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub dcdti-${LabOwner}-roll-call-apply
+      ServiceRole: !GetAtt BuildRole.Arn
+      Source: { Type: CODEPIPELINE, BuildSpec: ci/buildspec-apply.yml }
+      Artifacts: { Type: CODEPIPELINE }
+      TimeoutInMinutes: 60
+      LogsConfig:
+        CloudWatchLogs: { Status: ENABLED, GroupName: !Ref BuildLogGroup, StreamName: apply }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        EnvironmentVariables:
+          - { Name: LAB_OWNER, Type: PLAINTEXT, Value: !Ref LabOwner }
+          - { Name: TF_STATE_BUCKET, Type: PLAINTEXT, Value: !Ref StateBucket }
+          - { Name: OPERATOR_SOURCE_RANGES, Type: PARAMETER_STORE, Value: !Ref OperatorSourceRangesParam }
+          - { Name: LAB_OWNER_EMAIL, Type: PARAMETER_STORE, Value: !Ref LabOwnerEmailParam }
+          - { Name: LAB_TTL_DATE, Type: PARAMETER_STORE, Value: !Ref LabTtlDateParam }
+          - { Name: EKS_ADMIN_PRINCIPALS, Type: PARAMETER_STORE, Value: !Ref EksAdminPrincipalsParam }
+
+  DeployProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub dcdti-${LabOwner}-roll-call-deploy
+      ServiceRole: !GetAtt BuildRole.Arn
+      Source: { Type: CODEPIPELINE, BuildSpec: ci/buildspec-deploy.yml }
+      Artifacts: { Type: CODEPIPELINE }
+      TimeoutInMinutes: 60
+      LogsConfig:
+        CloudWatchLogs: { Status: ENABLED, GroupName: !Ref BuildLogGroup, StreamName: deploy }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_MEDIUM   # Next.js build
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        PrivilegedMode: true                 # docker build
+        EnvironmentVariables:
+          - { Name: LAB_OWNER, Type: PLAINTEXT, Value: !Ref LabOwner }
+          - { Name: TF_STATE_BUCKET, Type: PLAINTEXT, Value: !Ref StateBucket }
+          - { Name: OPERATOR_SOURCE_RANGES, Type: PARAMETER_STORE, Value: !Ref OperatorSourceRangesParam }
+          - { Name: LAB_OWNER_EMAIL, Type: PARAMETER_STORE, Value: !Ref LabOwnerEmailParam }
+          - { Name: LAB_TTL_DATE, Type: PARAMETER_STORE, Value: !Ref LabTtlDateParam }
+          - { Name: EKS_ADMIN_PRINCIPALS, Type: PARAMETER_STORE, Value: !Ref EksAdminPrincipalsParam }
+
+  # Not in the pipeline: start it by hand (aws codebuild start-build, see README).
+  DestroyProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub dcdti-${LabOwner}-roll-call-destroy
+      ServiceRole: !GetAtt BuildRole.Arn
+      Source: { Type: CODEPIPELINE, BuildSpec: ci/buildspec-destroy.yml }
+      Artifacts: { Type: CODEPIPELINE }
+      TimeoutInMinutes: 90
+      LogsConfig:
+        CloudWatchLogs: { Status: ENABLED, GroupName: !Ref BuildLogGroup, StreamName: destroy }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        EnvironmentVariables:
+          - { Name: LAB_OWNER, Type: PLAINTEXT, Value: !Ref LabOwner }
+          - { Name: TF_STATE_BUCKET, Type: PLAINTEXT, Value: !Ref StateBucket }
+          - { Name: OPERATOR_SOURCE_RANGES, Type: PARAMETER_STORE, Value: !Ref OperatorSourceRangesParam }
+          - { Name: LAB_OWNER_EMAIL, Type: PARAMETER_STORE, Value: !Ref LabOwnerEmailParam }
+          - { Name: LAB_TTL_DATE, Type: PARAMETER_STORE, Value: !Ref LabTtlDateParam }
+          - { Name: EKS_ADMIN_PRINCIPALS, Type: PARAMETER_STORE, Value: !Ref EksAdminPrincipalsParam }
+
+  # --- pipeline ---------------------------------------------------------------------
+  PipelineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: codepipeline.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: roll-call-pipeline
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [codecommit:GetBranch, codecommit:GetCommit, codecommit:GetRepository,
+                         codecommit:UploadArchive, codecommit:GetUploadArchiveStatus, codecommit:CancelUploadArchive]
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: [codebuild:StartBuild, codebuild:BatchGetBuilds]
+                Resource: [!GetAtt PlanProject.Arn, !GetAtt ApplyProject.Arn, !GetAtt DeployProject.Arn]
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion, s3:PutObject, s3:GetBucketVersioning, s3:GetBucketLocation]
+                Resource: [!GetAtt ArtifactBucket.Arn, !Sub "${ArtifactBucket.Arn}/*"]
+
+  Pipeline:
+    Type: AWS::CodePipeline::Pipeline
+    Properties:
+      Name: !Sub dcdti-${LabOwner}-roll-call
+      PipelineType: V2
+      ExecutionMode: QUEUED
+      RoleArn: !GetAtt PipelineRole.Arn
+      ArtifactStore: { Type: S3, Location: !Ref ArtifactBucket }
+      Stages:
+        - Name: Source
+          Actions:
+            - Name: CodeCommit
+              ActionTypeId: { Category: Source, Owner: AWS, Provider: CodeCommit, Version: "1" }
+              Configuration:
+                RepositoryName: !GetAtt Repository.Name
+                BranchName: main
+                PollForSourceChanges: false
+                OutputArtifactFormat: CODE_ZIP
+              OutputArtifacts: [{ Name: Source }]
+        - Name: Plan
+          Actions:
+            - Name: TerraformPlan
+              ActionTypeId: { Category: Build, Owner: AWS, Provider: CodeBuild, Version: "1" }
+              Configuration: { ProjectName: !Ref PlanProject }
+              InputArtifacts: [{ Name: Source }]
+              OutputArtifacts: [{ Name: Plan }]
+        - Name: Approve
+          Actions:
+            - Name: ReviewPlan
+              ActionTypeId: { Category: Approval, Owner: AWS, Provider: Manual, Version: "1" }
+              Configuration:
+                CustomData: Read the TerraformPlan log (Plan stage, View details) before approving. Approve only if it shows no unexpected destroy or replace.
+        - Name: Apply
+          Actions:
+            - Name: TerraformApply
+              ActionTypeId: { Category: Build, Owner: AWS, Provider: CodeBuild, Version: "1" }
+              Configuration:
+                ProjectName: !Ref ApplyProject
+                PrimarySource: Source
+              InputArtifacts: [{ Name: Source }, { Name: Plan }]
+        - Name: Deploy
+          Actions:
+            - Name: BuildAndDeploy
+              ActionTypeId: { Category: Build, Owner: AWS, Provider: CodeBuild, Version: "1" }
+              Configuration: { ProjectName: !Ref DeployProject }
+              InputArtifacts: [{ Name: Source }]
+
+  # Start the pipeline on every push to main.
+  TriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-roll-call-pipeline
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: codepipeline:StartPipelineExecution
+                Resource: !Sub arn:${AWS::Partition}:codepipeline:${AWS::Region}:${AWS::AccountId}:${Pipeline}
+
+  TriggerRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.codecommit]
+        detail-type: [CodeCommit Repository State Change]
+        resources: [!GetAtt Repository.Arn]
+        detail:
+          event: [referenceCreated, referenceUpdated]
+          referenceType: [branch]
+          referenceName: [main]
+      Targets:
+        - Id: roll-call-pipeline
+          Arn: !Sub arn:${AWS::Partition}:codepipeline:${AWS::Region}:${AWS::AccountId}:${Pipeline}
+          RoleArn: !GetAtt TriggerRole.Arn
+
+Outputs:
+  CloneUrlHttp:
+    Value: !GetAtt Repository.CloneUrlHttp
+  RepositoryArn:
+    Value: !GetAtt Repository.Arn
+  GitUserName:
+    Value: !Ref GitUser
+  GitCredentialSecretArn:
+    Value: !Ref GitCredentialSecret
+  PipelineName:
+    Value: !Ref Pipeline
+  BuildRoleArn:
+    Value: !GetAtt BuildRole.Arn
+  DestroyProjectName:
+    Value: !Ref DestroyProject
+  ArtifactBucketName:
+    Value: !Ref ArtifactBucket

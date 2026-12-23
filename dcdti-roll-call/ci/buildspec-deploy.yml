@@ -1,0 +1,11 @@
+# Deploy stage: build the Roll Call frontend, push it to ECR, install the
+# load balancer controller, MariaDB and Unguard with Helm.
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh terraform helm kubectl
+  build:
+    commands:
+      - bash ci/deploy.sh

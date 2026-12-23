@@ -1,0 +1,32 @@
+# Roll Call overrides for the pinned Unguard chart (DCDTI-STD-001 §8.2).
+# ci/deploy.sh adds the runtime values: frontend image, ALB name, source
+# ranges, and taxonomy labels.
+
+localDev:
+  enabled: false
+
+aws:
+  enabled: true
+  ingress:
+    enabled: true
+    className: alb
+    host: ""
+    annotations:
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+      # Envoy answers 200 on :8081/healthz; :8080/ redirects to /ui.
+      alb.ingress.kubernetes.io/healthcheck-port: "8081"
+      alb.ingress.kubernetes.io/healthcheck-path: /healthz
+      # Plain HTTP on purpose (DCDTI-STD-001 §8.3): the site is reachable
+      # from the operator ranges only.
+
+# LLM features (RAG, feedback ingestion, Ollama) are off: they need a large
+# node and are not part of the Roll Call story. Turn on with ragService.enabled.
+ragService:
+  enabled: false
+
+# Synthetic attack traffic against the app from inside the cluster. Off by
+# default; set true for a detection demo (DCDTI-STD-001 §8.4).
+maliciousLoadGenerator:
+  enabled: false

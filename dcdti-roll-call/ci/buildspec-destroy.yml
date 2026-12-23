@@ -1,0 +1,11 @@
+# Manual teardown (not in the pipeline): remove the Kubernetes load balancer
+# first so the VPC can be deleted, then terraform destroy.
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh terraform helm kubectl
+  build:
+    commands:
+      - bash ci/destroy.sh

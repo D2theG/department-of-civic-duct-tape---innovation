@@ -1,0 +1,15 @@
+# Apply stage: apply exactly the plan that was approved. The plan artifact is
+# a secondary input; CodePipeline unpacks it under CODEBUILD_SRC_DIR_Plan.
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh terraform
+  build:
+    commands:
+      - cp "$CODEBUILD_SRC_DIR_Plan/infra/terraform/tfplan" infra/terraform/tfplan
+      - cp "$CODEBUILD_SRC_DIR_Plan/infra/terraform/.terraform.lock.hcl" infra/terraform/.terraform.lock.hcl
+      - . ci/tf-env.sh && tf_init
+      - terraform -chdir=infra/terraform apply -input=false tfplan
+      - terraform -chdir=infra/terraform output

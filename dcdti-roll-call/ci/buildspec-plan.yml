@@ -1,0 +1,33 @@
+# Plan stage: validate, then save the plan for the approval + apply stages.
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - bash ci/install-tools.sh terraform
+  pre_build:
+    commands:
+      - . ci/tf-env.sh && tf_init
+      - terraform -chdir=infra/terraform fmt -check -recursive
+      - terraform -chdir=infra/terraform validate
+      - terraform -chdir=infra/terraform test
+      - bash ci/fetch-upstream.sh && python3 overlays/roll-call/apply.py upstream/unguard/src/frontend-nextjs
+  build:
+    commands:
+      - . ci/tf-env.sh && terraform -chdir=infra/terraform plan -out=tfplan -input=false
+      - terraform -chdir=infra/terraform show -no-color tfplan > plan.txt
+      - |
+        echo "================ PLAN SUMMARY (review before approving) ================"
+        terraform -chdir=infra/terraform show -json tfplan | jq -r '
+          [.resource_changes[] | select(.change.actions != ["no-op"])] as $c
+          | ($c | map(select(.change.actions == ["create"])) | length) as $add
+          | ($c | map(select(.change.actions == ["update"])) | length) as $chg
+          | ($c | map(select(.change.actions | index("delete"))) | length) as $del
+          | "add=\($add) change=\($chg) destroy_or_replace=\($del)",
+            ($c[] | select(.change.actions | index("delete")) | "  !! \(.change.actions | join("/")) \(.address)")'
+
+artifacts:
+  files:
+    - infra/terraform/tfplan
+    - infra/terraform/.terraform.lock.hcl
+    - plan.txt
