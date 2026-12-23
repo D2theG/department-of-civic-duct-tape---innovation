@@ -2,7 +2,7 @@
 
 **Document ID:** `DCDTI-STD-001` (Enterprise System of Record)  
 **Revision:** `1.2` (Multi-Cloud AWS / GCP / Azure Scope + Multi-Operator `lab_owner` + Prisma-to-Cortex Bridging)  
-**Cloud Footprint:** Microsoft Azure (`org: bgi`), Amazon Web Services (`org: bpi`), Google Cloud Platform (`org: bpi` / analytics), and Multi-Cloud Enterprise Foundation (`org: ocio`)  
+**Cloud Footprint:** Microsoft Azure (`org: bgi`; `org: ocio` Windows workloads), Amazon Web Services (`org: bpi`), Google Cloud Platform (`org: bpi` / analytics), and Multi-Cloud Enterprise Foundation (`org: ocio`)  
 **Security Platform Scope:** Palo Alto Networks **Cortex XSIAM** & **Cortex Cloud**, plus scoped **Prisma Cloud** validation for migration and feature-parity bridging  
 
 ---
@@ -25,22 +25,22 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 | **Sub-Org 2B (Field Ops)** | `org: bpi` | `sub_org: fdo` | **Field Dispatch Operations** | AWS / GCP API Clients | Exercises authenticated service-to-service API traffic and cross-cloud IAM federation | *"On Site With Two Rolls to Spare."* |
 | **Org 3 (Agency OCIO/CISO)** | `dcdti` | `org: ocio` | **Office of the Chief Tape Officer** | **Multi-Cloud (AWS + GCP + Azure)** | Enterprise IT foundation, identity federation, Prisma-to-Cortex migration governance, and global SOC | *"Centralized Adhesion, Federated Blame."* |
 | **Sub-Org 3A (SecOps/SOC)** | `org: ocio` | `sub_org: cso` | **Cyber & Sticky Operations** | Multi-Cloud → **Cortex XSIAM** | Global Cortex XSIAM / Cortex Cloud administrators, Prisma bridging evaluators, and SOC analysts | *"Peeling Back Every Layer."* |
-| **Sub-Org 3B (Cloud Foundation)** | `org: ocio` | `sub_org: plt` | **Cloud Platform Foundation** | Multi-Cloud IaC & IdP | Manages Terraform state, AWS/GCP/Azure onboarding connectors, and Entra ID federation | *"Zero Trust, Double-Sided Tape."* |
+| **Sub-Org 3B (Cloud Foundation)** | `org: ocio` | `sub_org: plt` | **Cloud Platform Foundation** | Multi-Cloud IaC & IdP | Manages Terraform state, AWS/GCP/Azure onboarding connectors, and Entra ID federation; owns **App 3 (`ocio-asset-tracker`)**, the agency's Windows-based IT asset tracker on Azure VMs | *"Zero Trust, Double-Sided Tape."* |
 
 ### 1.2 Canonical Directory Test Personas (Simulated Agency Accounts)
 
-*Placeholder notice: the display names, UPNs and the `dcdti.gov.example` domain below are placeholders. The lab will use the pre-staged users of a Microsoft 365 E5 developer sandbox tenant; each persona role here will be mapped to one of those sandbox users (and the sandbox's own domain) once the tenant is provisioned. The roles, `org` / `sub_org` attributes and group memberships are the binding part of this table.*
+*Sandbox mapping: the lab tenant is a Microsoft 365 E5 developer sandbox. Each persona role below is played by one of its pre-staged users (**Sandbox user** column), who keeps their own name and UPN; the original display names and the `dcdti.gov.example` domain are kept only as role labels. The roles, `org` / `sub_org` attributes and group memberships are the binding part of this table. The full directory mapping and org chart (all sandbox users, titles and managers) live in [`identity/`](identity/README.md).*
 
 *Note: In a shared multi-operator Entra ID lab tenant, simulated UPNs may optionally include the deployer slug (`{persona}.{lab_owner}@dcdti.gov.example`) and carry `DCDTI_Gov.identity_class = "simulated-persona"`, distinguishing them from real human lab operators (`real-lab-operator`).*
 
-| Display Name | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Alex Mercer** | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
-| **Samira Patel** | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD AppSec gates (SAST, SCA, IaC, and image scans) and compares Prisma/Cortex AppSec PR findings |
-| **Milton Waddams** | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
-| **Dana Scully-Tape** | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
-| **Marcus Vance** | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
-| **Elena Rostova** | `e.rostova@...` | `ocio` | `cso` | AWS / GCP / Azure | Lead XSIAM SOC Analyst (`grp-dcdti-ocio-cso-shared-secops`) | Unscoped multi-cloud SOC responder across AWS, GCP, and Azure telemetry |
+| Persona (role label) | Sandbox user | Base UPN (`@dcdti.gov.example`) | `org` | `sub_org` | Cloud Scope | Job Title & Primary Group Membership | Intended Demo Use Case |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Alex Mercer** | Johanna Lorenz | `a.mercer@...` | `bgi` | `cpe` | Azure | Lead Portal Eng (`grp-dcdti-bgi-cpe-dev-engineer`, `pim-dcdti-bgi-cpe-prod-sre`) | Commits code/IaC, deploys to Azure `dev`, elevates via PIM for `prod` fixes |
+| **Samira Patel** | Joni Sherman | `s.patel@...` | `bgi` | `cpe` | Azure | AppSec & QA Eng (`grp-dcdti-bgi-cpe-stage-qa`) | Triggers CI/CD AppSec gates (SAST, SCA, IaC, and image scans) and compares Prisma/Cortex AppSec PR findings |
+| **Milton Waddams** | Lynne Robbins | `m.waddams@...` | `bgi` | `rpo` | Azure | Senior Permit Clerk (`grp-dcdti-bgi-rpo-prod-clerk`) | Normal business portal operator & baseline Azure Blob report reader |
+| **Dana Scully-Tape** | Pradeep Gupta | `d.scully@...` | `bgi` | `oao` | Azure | Bureau Auditor (`grp-dcdti-bgi-oao-shared-auditor`) | Demonstrates Cortex / Prisma SBAC restricted strictly to `org: bgi` assets |
+| **Marcus Vance** | Henrietta Mueller | `m.vance@...` | `bpi` | `sle` | AWS / GCP | Principal Ledger API Dev (`grp-dcdti-bpi-sle-dev-engineer`) | Operates AWS/GCP `bpi` workloads; demonstrates cross-cloud / cross-bureau isolation |
+| **Elena Rostova** | Alex Wilber | `e.rostova@...` | `ocio` | `cso` | AWS / GCP / Azure | Lead XSIAM SOC Analyst (`grp-dcdti-ocio-cso-shared-secops`) | Unscoped multi-cloud SOC responder across AWS, GCP, and Azure telemetry |
 
 ---
 
@@ -64,8 +64,8 @@ Every taggable AWS, GCP, and Azure resource, Kubernetes namespace/pod, seeded ob
 | :--- | :--- | :--- | :--- |
 | **`lab_owner_email`** | Standard email (`jane.doe@company.com`) | AWS Tags & Azure RG Tags *(omitted on GCP/K8s due to `@` character restrictions)* | Routable contact for FinOps billing alerts and idle-lab reaper notifications. |
 | **`lab_ttl_date`** | `^\d{4}-\d{2}-\d{2}$` (`2026-12-27`) | AWS Account/Resource Tags, GCP Labels, Azure RGs | Target expiration date for automated multi-cloud cleanup scripts. |
-| **`app`** | `bgi-citizen-portal`, `bpi-adhesive-ledger`, `xsiam-telemetry` | AWS/GCP/Azure resources, K8s `app.kubernetes.io/name`, OCI labels | Links source repo, container image, running K8s workload, and data stores into one application entity. Tag a resource with the app it serves, not the team that runs it (that is `org`/`sub_org`): telemetry plumbing deployed for one app carries that app's slug. `xsiam-telemetry` is reserved for telemetry shared by several apps. |
-| **`component`** | `platform`, `identity`, `data-store`, `xsiam-telemetry` | AWS/GCP/Azure resources (every taggable resource); same idea as the K8s `app.kubernetes.io/component` label | What the resource does inside its app: `platform` (resource group, network, cluster, registry), `identity` (managed identities), `data-store` (application data storage), `xsiam-telemetry` (log transport and collector state). Lets Cortex group or filter one app's assets by layer. |
+| **`app`** | `bgi-citizen-portal`, `bpi-adhesive-ledger`, `ocio-asset-tracker`, `xsiam-telemetry` | AWS/GCP/Azure resources, K8s `app.kubernetes.io/name`, OCI labels | Links source repo, container image, running K8s workload, and data stores into one application entity. Tag a resource with the app it serves, not the team that runs it (that is `org`/`sub_org`): telemetry plumbing deployed for one app carries that app's slug. `xsiam-telemetry` is reserved for telemetry shared by several apps. |
+| **`component`** | `platform`, `compute`, `identity`, `data-store`, `xsiam-telemetry` | AWS/GCP/Azure resources (every taggable resource); same idea as the K8s `app.kubernetes.io/component` label | What the resource does inside its app: `platform` (resource group, network, cluster, registry), `compute` (virtual machines that run the application tier), `identity` (managed identities), `data-store` (application data storage, including database servers), `xsiam-telemetry` (log transport and collector state). Lets Cortex group or filter one app's assets by layer. |
 | **`data_class`** | `public`, `internal`, `citizen-pii-synthetic`, `cui-synthetic`, `audit-telemetry` | S3 Buckets, GCS Buckets, Azure Storage Accounts | Compares declared tag intent (`data_class`) against actual DSPM content classification findings. |
 | **`sec_plane`** | `cortex-native`, `prisma-bridge-eval` | Optional resource/connector scoping tag | Marks specific workloads included in scoped **Prisma Cloud → Cortex Cloud** parity/migration tests. |
 | **`managed_by`** | `terraform`, `kustomize`, `manual-rogue` | AWS, GCP, Azure & K8s manifests | Highlights out-of-band console drift (`manual-rogue`) during CSPM governance demos. |
@@ -93,7 +93,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | Governance Dimension | Hybrid AD LDAP Attribute | Microsoft Entra ID Property | Entra Custom Security Attribute (`DCDTI_Gov`) | Federated OIDC / SAML Claim | Example (`a.mercer` vs. Real Operator) | Multi-Cloud Security Consumer |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Parent Agency** | `company` | `companyName` | `DCDTI_Gov.agency` | `agency` | `dcdti` | Tenant-wide directory scoping across Azure, AWS, and GCP |
-| **Org (`org`)** | `department` | `department` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `bgi` | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
+| **Org (`org`)** | `department` | `department` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `bgi` (`dcdti` for the Secretary and the Secretary's staff: it stands in for an Office of the Secretary, kept out of the `org` tag set because it owns no cloud workloads) | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
 | **Sub-Org (`sub_org`)** | `division` | `employeeOrgData.division` | `DCDTI_Gov.sub_org` | `sub_org` / `aws:PrincipalTag/sub_org` | `cpe` | Attributes git commits, CLI actions, and K8s RBAC events to sub-org |
 | **Authorized Env Scope** | `extensionAttribute1` | `onPremisesExtensionAttributes.extensionAttribute1` | `DCDTI_Gov.env_scope` | `env_scope` | `["dev","stage"]` | Cloud ABAC storage conditions matching resource `env` tag |
 | **Max Criticality Clearance** | `extensionAttribute2` | `onPremisesExtensionAttributes.extensionAttribute2` | `DCDTI_Gov.max_criticality` | `criticality_max` | `medium` *(JIT to `high`)* | Gates PIM elevation and weights identity blast-radius scoring |
@@ -130,24 +130,28 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **`id-dcdti-{lab_owner}-bgi-cpe-dev-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`dev`) | Over-scoped `Storage Blob Data Contributor` on `stbgicpedev*` *(CNAPP attack path)* | Bound to `sa-bgi-citizen-portal-app` (`dev`) | Monitored Non-Human Workload Identity |
 | **`id-dcdti-{lab_owner}-bgi-cpe-stage-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`stage`) | `Storage Blob Data Reader` on `stbgicpestage*` | Bound to `sa-bgi-citizen-portal-app` (`stage`) | Scoped Non-Human Workload Identity |
 | **`id-dcdti-{lab_owner}-bgi-cpe-prod-portal-pod`** | Managed Identity | `bgi` / `cpe` | Azure (`prod`) | Least-privilege / zero direct Blob write access | Bound to `sa-bgi-citizen-portal-app` (`prod`) | Hardened Non-Human Workload Baseline |
+| **`grp-dcdti-ocio-plt-shared-platform`** | Security Group | `ocio` / `plt` | Azure (`shared`) | `Contributor` on `rg-dcdti-{lab_owner}-ocio-plt-*` | None | Platform Owner (`org: ocio` / `sub_org: plt`) |
+| **`pim-dcdti-ocio-plt-prod-admin`** | PIM Group | `ocio` / `plt` | Azure (`prod`) | JIT `Virtual Machine Administrator Login` + Run Command on the asset tracker VMs | None | Scoped Responder (`ag-*-ocio-plt-prod-high`) |
+| **`id-dcdti-{lab_owner}-ocio-plt-shared-iac-oidc`** | Managed Identity | `ocio` / `plt` | Azure (`shared`) | `Contributor` + `User Access Administrator` on the lab subscription (GitLab OIDC, `main` only) | None | CI/CD Deploy Identity (asset tracker) |
+| **`id-dcdti-{lab_owner}-ocio-plt-prod-web-vm`** | Managed Identity | `ocio` / `plt` | Azure (`prod`) | Over-scoped `Contributor` on `rg-dcdti-{lab_owner}-ocio-plt-*` when `enable_cspm_misconfigs` *(CNAPP attack path: exposed VM → identity that can modify the SQL VM)*; `Reader` otherwise | None | Monitored Non-Human Workload Identity |
 | **`rule-cortex-xsiam-listen`** | Event Hub SAS Authorization Rule (Listen-only) | `ocio` / `cso` | Azure (`shared`) | `Listen` on `evhns-dcdti-{lab_owner}-xsiam-{suffix}`; its connection string is entered in the XSIAM Event Hub collector and never committed to source | None | Cortex XSIAM Event Hub Ingestion Credential |
 
 ---
 
 ## 5. Multi-Cloud Application Portfolio Mapping
 
-| Portfolio Attribute | Application 1 (Azure Flagship Deep-Dive) | Application 2 (AWS / GCP Multi-Cloud Companion) |
-| :--- | :--- | :--- |
-| **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** |
-| **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API |
-| **Owning `org` / `sub_org`** | `org: bgi` / `sub_org: cpe` | `org: bpi` / `sub_org: sle` |
-| **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) |
-| **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API |
-| **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** |
-| **Kubernetes Namespaces** | `bgi-citizen-portal-dev`, `bgi-citizen-portal-stage`, `bgi-citizen-portal-prod` (on AKS) | `bpi-adhesive-ledger-dev`, `bpi-adhesive-ledger-stage`, `bpi-adhesive-ledger-prod` (on EKS / GKE) |
-| **DSPM Data Stores** | Per-env Azure Blob Storage (`stbgicpe{env}{suffix}` / `bgi-citizen-filings`) | Per-env AWS S3 (`dcdti-{lab_owner}-bpi-sle-{env}`) & GCP GCS buckets with synthetic vendor ACH/EIN fixtures |
-| **XSIAM Raw Log Dataset** | `bgi_citizen_portal_raw` (`vendor="bgi"`, `product="citizen_portal"`) | `bpi_adhesive_ledger_raw` (`vendor="bpi"`, `product="adhesive_ledger"`) |
-| **Prisma → Cortex Bridging Use Case** | Compare Azure CSPM rules, AKS Defender vs. Cortex XDR K8s Agent, and Node/Angular AppSec PR scanning | Compare multi-cloud AWS/GCP IAM effective-permissions, API security discovery, and S3/GCS DSPM parity |
+| Portfolio Attribute | Application 1 (Azure Flagship Deep-Dive) | Application 2 (AWS / GCP Multi-Cloud Companion) | Application 3 (Azure Windows / IaaS) |
+| :--- | :--- | :--- | :--- |
+| **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** | **`ocio-asset-tracker`** |
+| **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API | OCIO Enterprise IT Asset Tracker |
+| **Owning `org` / `sub_org`** | `org: bgi` / `sub_org: cpe` | `org: bpi` / `sub_org: sle` | `org: ocio` / `sub_org: plt` |
+| **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) | **Microsoft Azure** (Windows Server 2022 VMs: IIS web tier + SQL Server 2022) |
+| **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API | Agency staff check out, assign and retire laptops, kiosks, servers and software licences; OCIO tracks the hardware estate, including the 1998 middleware server nobody may reboot |
+| **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** | **Purpose-built, deliberately vulnerable** ASP.NET Web Forms app (.NET Framework 4.8, SQL Server), in the spirit of OWASP WebGoat.NET |
+| **Kubernetes Namespaces** | `bgi-citizen-portal-dev`, `bgi-citizen-portal-stage`, `bgi-citizen-portal-prod` (on AKS) | `bpi-adhesive-ledger-dev`, `bpi-adhesive-ledger-stage`, `bpi-adhesive-ledger-prod` (on EKS / GKE) | None: IaaS VMs (`vm-dcdti-{lab_owner}-ocio-web`, `vm-dcdti-{lab_owner}-ocio-sql`), single `prod` environment |
+| **DSPM Data Stores** | Per-env Azure Blob Storage (`stbgicpe{env}{suffix}` / `bgi-citizen-filings`) | Per-env AWS S3 (`dcdti-{lab_owner}-bpi-sle-{env}`) & GCP GCS buckets with synthetic vendor ACH/EIN fixtures | SQL Server database `AssetTracker` on the SQL VM, with synthetic assignee records and licence keys |
+| **XSIAM Raw Log Dataset** | `bgi_citizen_portal_raw` (`vendor="bgi"`, `product="citizen_portal"`) | `bpi_adhesive_ledger_raw` (`vendor="bpi"`, `product="adhesive_ledger"`) | Cortex XDR agent telemetry (Windows endpoints); IIS W3C logs deferred, like portal app logs |
+| **Prisma → Cortex Bridging Use Case** | Compare Azure CSPM rules, AKS Defender vs. Cortex XDR K8s Agent, and Node/Angular AppSec PR scanning | Compare multi-cloud AWS/GCP IAM effective-permissions, API security discovery, and S3/GCS DSPM parity | Compare VM vulnerability and posture findings (open RDP, unpatched OS, over-scoped VM identity) and Windows endpoint protection |
 
 ---
 
@@ -207,3 +211,63 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | **Portal Container Logs** | `/var/log/containers/*bgi-citizen-portal*.log` | Real-time | Fluent Bit → HTTPS `/logs/v1/event` | **`bgi_citizen_portal_raw`** (custom XDM rule) | Top-level JSON fields: `lab_owner`, `org`, `sub_org`, `env`, `criticality` |
 | **AKS Kubernetes Audit Logs** | `kube-audit-admin`, `guard` | Real-time | Diagnostic Setting → Event Hub | **`msft_azure_aks_raw`** (native XDM rule) | XQL `join` on `aks-dcdti-{lab_owner}-bgi/{k8s_ns}` → `bgi_taxonomy_lookup.resource_key` |
 | **Blob Data-Plane Access Logs** | `StorageRead`, `StorageWrite`, `StorageDelete` | Real-time | Diagnostic Setting → Event Hub | Azure Storage raw / Cloud Audit | XQL `join` on `stbgicpe{env}{suffix}` → `bgi_taxonomy_lookup.resource_key` |
+
+---
+
+## 7. Detailed Engineering & Resource Mapping: `ocio-asset-tracker` (`org:ocio` / `sub_org:plt` on Azure)
+
+The agency's IT asset register, run by Cloud Platform Foundation. Where the BGI portal is the modern containerized workload, the asset tracker is deliberately the legacy one: a .NET Framework Web Forms application on Windows Server VMs, deployed the way agencies still deploy line-of-business apps. It gives the lab Windows endpoints for Cortex XDR, VM posture findings, and a SQL Server data store.
+
+### 7.1 Source Repository, Build & Deployment Coordinates
+
+| Engineering Artifact | Canonical Value / Path | Notes & Multi-Operator Operational Convention |
+| :--- | :--- | :--- |
+| **Repository** | GitLab `dcdti-ocio-cloud-platform-foundation/ocio-asset-tracker` | Houses the app, Azure Terraform IaC, SQL seed data, and deploy scripts |
+| **Application** | `app/` (Web Forms pages, `App_Code/`, master page, DCDTI palette and seal) | Original code, no upstream. Classic WebGoat.NET was evaluated and dropped: it targets .NET 3.5 on Mono with MySQL/SQLite only. Pages compile on first request (C# 5, the .NET 4.8 built-in compiler), so there is no build step or NuGet dependency |
+| **Database Seed** | `db/seed/01-schema.sql`, `db/seed/02-seed.sql` | `02-seed.sql` is generated by `scripts/gen-seed.py` (deterministic); CI fails if they drift. Fictitious data (§7.4) |
+| **Deploy** | `infra/terraform/deploy.tf`: Azure managed Run Command executes `scripts/deploy-sql.ps1` (SQL VM) then `scripts/deploy-web.ps1` (web VM) | Terraform embeds `app/` and `db/seed/` in the scripts, so `terraform apply` deploys infrastructure, database and app in one step. The SQL password reaches the VMs as a protected parameter. Re-running the SQL script recreates the database from the seed. No Windows CI runners and no inbound RDP/WinRM from CI |
+| **SBOM** | *Not applicable yet* | The app has no third-party packages; the Windows Server and SQL Server images are covered by Cortex VM scanning |
+| **Pipeline Auth Identity** | `id-dcdti-{lab_owner}-ocio-plt-shared-iac-oidc` | GitLab OIDC federation (`main` only), same pattern as the BGI portal; zero static client secrets |
+
+### 7.2 Azure Resource Inventory (`shared`, `prod`)
+
+| Tier | Component Type | Canonical Multi-Operator Name Pattern | Applied Core Five Tags (`org` / `sub_org` / `env` / `criticality` / `lab_owner`) | `component` | Purpose & Configuration Record |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Shared** | Application Resource Group | `rg-dcdti-{lab_owner}-ocio-plt-{region}` | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `platform` | Logical ARM container per deployer (carries `lab_owner_email` & `lab_ttl_date`) |
+| **Shared** | Virtual Network & Subnets | `vnet-dcdti-{lab_owner}-ocio-plt` (`10.43.0.0/16`) / `snet-web` (`10.43.1.0/24`), `snet-data` (`10.43.2.0/24`) | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `platform` | Separate from the BGI VNet (`10.42.0.0/16`) so the two apps stay isolated |
+| **Shared** | Network Security Groups | `nsg-dcdti-{lab_owner}-ocio-web` / `nsg-dcdti-{lab_owner}-ocio-data` | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `platform` | Web: HTTP from the operator's IP (and RDP when misconfigs are on); data: SQL `1433` from `snet-web` only |
+| **Shared** | Azure Policy Assignments | `audit-tag-{org\|sub_org\|env\|criticality\|lab_owner}` | N/A (RG Policy Assignment) | N/A | Audits all 5 required tags on the asset tracker RG (`enforce = false`) |
+| **Prod** | Web VM & Public IP | `vm-dcdti-{lab_owner}-ocio-web` (computer name `ASTWEB01`) / `pip-dcdti-{lab_owner}-ocio-web` | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `compute` | Windows Server 2022 Datacenter: Azure Edition, IIS + .NET Framework 4.8; user-assigned identity `id-dcdti-{lab_owner}-ocio-plt-prod-web-vm` |
+| **Prod** | SQL VM | `vm-dcdti-{lab_owner}-ocio-sql` (computer name `ASTSQL01`) | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `data-store` | SQL Server 2022 Developer on Windows Server 2022; no public IP; database `AssetTracker`; `data_class = internal` |
+| **Prod** | Web VM Managed Identity | `id-dcdti-{lab_owner}-ocio-plt-prod-web-vm` | `ocio` / `plt` / `prod` / `high` / `{lab_owner}` | `identity` | Over-scoped `Contributor` on the RG when misconfigs are on (§4.2) |
+
+Both VMs carry `app = ocio-asset-tracker` and a Yor `yor_trace`. There is no Event Hub: Azure control-plane logs arrive through the Cortex Azure onboarding, and endpoint telemetry through the Cortex XDR agent.
+
+### 7.3 Security Posture (single `prod` environment, `enable_cspm_misconfigs` toggle)
+
+The asset tracker has one environment, so instead of a dev → prod gradient it has a legacy posture (default) and a hardened posture, switched by `enable_cspm_misconfigs`.
+
+| Security Control Dimension | Legacy posture (`enable_cspm_misconfigs = true`, default) | Hardened posture (`false`) |
+| :--- | :--- | :--- |
+| **RDP (`3389`)** | Open on the web VM to the operator's IP *(CSPM finding)* | Closed; administration through Azure Run Command only |
+| **Web Transport** | HTTP only, no TLS | HTTP to the operator's IP; TLS is a later phase |
+| **OS Patching** | Automatic updates off (`patch_mode = Manual`) *(vulnerability findings accumulate)* | `AutomaticByPlatform` |
+| **SQL Authentication** | Mixed mode; the app uses the `assettracker` SQL login, which is `sysadmin`, with its password in plaintext `web.config` *(secret-in-config finding)* | Same today; a least-privilege login and an encrypted connection are a later phase |
+| **Web VM Identity** | `Contributor` on the RG *(attack path: internet-exposed VM → identity that can modify the SQL VM)* | `Reader` on the RG |
+| **ASP.NET Error Detail** | `debug="true"`, `customErrors="Off"`, `trace.axd` reachable remotely, detailed IIS errors | `debug="false"`, `customErrors="RemoteOnly"`, tracing off |
+| **Disk Encryption** | Platform-managed keys (encryption at host is a separate `encryption_at_host` switch: the subscription needs the `EncryptionAtHost` feature) | Same |
+
+*Corporate tenant note:* tenant policies may deny public RDP or require encryption at host. When a policy blocks a legacy setting, the hardened value is used and the finding is demonstrated another way, as with the BGI portal's public-blob setting.
+
+**Application weaknesses (both postures).** The app is vulnerable on purpose, like the portal's Juice Shop: SQL injection in the sign-in form (authentication bypass) and in asset search (`UNION` dumps licence keys and password hashes); database errors shown to the user; stored XSS in asset notes; any asset opened by id; an anonymous licence export at `/Export.ashx` with full keys; an admin page authorized only by the client-side `AT_Role` cookie; unsalted MD5 password hashes. Demo accounts are listed in the repository README.
+
+### 7.4 Telemetry & DSPM Data Reference (`ocio-asset-tracker`)
+
+| Artifact / Telemetry Stream | Source | Volume | Ingestion | Cortex Target | Taxonomy Join |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Asset Register** | `AssetTracker.dbo.Assets` | `200` rows (laptops, desktops, monitors, phones, tablets, printers, network gear, servers) | Seeded by `db/seed/*.sql` | Application data | VM ARM `tags` |
+| **Assignments** | `AssetTracker.dbo.Assignments` | `166` rows, assigning assets to `53` employees (the 16 sandbox personas plus generated staff, mail on `dcdti.example`) | Seeded | Cortex Cloud DSPM *(coverage of SQL Server on IaaS VMs to be confirmed)* | VM ARM `tags` (`data_class = internal`) |
+| **Software Licences** | `AssetTracker.dbo.SoftwareLicenses` | `40` rows with synthetic licence keys in plain text | Seeded | DSPM / secret classifiers: sensitive, under-declared as `internal` | VM ARM `tags` |
+| **Windows Endpoint Telemetry** | Both VMs | Real-time | Cortex XDR agent | Cortex XSIAM / XDR endpoint datasets | XDR endpoint tags `org`, `sub_org`, `env`, `lab_owner` |
+| **IIS Access Logs** | `C:\inetpub\logs\LogFiles\W3SVC*` | Real-time | *Deferred* (app-level logs, like the portal's) | — | — |
+| **Azure Control Plane** | Activity Log | Real-time | Cortex Azure onboarding | Cortex Cloud / XSIAM | Resource ARM `tags` |

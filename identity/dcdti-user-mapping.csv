@@ -1,0 +1,18 @@
+UserPrincipalName,DisplayName,FirstName,LastName,JobTitle,Department,Division,CompanyName,ManagerUPN,EmployeeType,SpecPersona,PreviousTitle,PreviousDepartment
+PattiF@vw2rk4h.onmicrosoft.com,Patti Fernandez,Patti,Fernandez,Secretary of Civic Duct Tape & Innovation,dcdti,,dcdti,,simulated-persona,,President,Executive Management
+NestorW@vw2rk4h.onmicrosoft.com,Nestor Wilke,Nestor,Wilke,Chief Tape Officer,ocio,,dcdti,PattiF@vw2rk4h.onmicrosoft.com,simulated-persona,,Director,Operations
+MeganB@vw2rk4h.onmicrosoft.com,Megan Bowen,Megan,Bowen,"Director, Cyber & Sticky Operations",ocio,cso,dcdti,NestorW@vw2rk4h.onmicrosoft.com,simulated-persona,,Marketing Manager,Marketing
+AlexW@vw2rk4h.onmicrosoft.com,Alex Wilber,Alex,Wilber,Lead XSIAM SOC Analyst,ocio,cso,dcdti,MeganB@vw2rk4h.onmicrosoft.com,simulated-persona,Lead XSIAM SOC Analyst (Elena Rostova),Marketing Assistant,Marketing
+DiegoS@vw2rk4h.onmicrosoft.com,Diego Siciliani,Diego,Siciliani,"Director, Cloud Platform Foundation",ocio,plt,dcdti,NestorW@vw2rk4h.onmicrosoft.com,simulated-persona,,HR Manager,HR
+panwxdrgoat@vw2rk4h.onmicrosoft.com,Dustin Gabel,Dustin,Gabel,"Lab Operator, Cloud Platform Foundation",ocio,plt,dcdti,DiegoS@vw2rk4h.onmicrosoft.com,real-lab-operator,,,
+MiriamG@vw2rk4h.onmicrosoft.com,Miriam Graham,Miriam,Graham,"Director, Bureau of Good Intentions",bgi,,dcdti,PattiF@vw2rk4h.onmicrosoft.com,simulated-persona,,Director,Sales & Marketing
+LidiaH@vw2rk4h.onmicrosoft.com,Lidia Holloway,Lidia,Holloway,"Chief, Citizen Portal Engineering",bgi,cpe,dcdti,MiriamG@vw2rk4h.onmicrosoft.com,simulated-persona,,Product Manager,Engineering
+JohannaL@vw2rk4h.onmicrosoft.com,Johanna Lorenz,Johanna,Lorenz,Lead Portal Engineer,bgi,cpe,dcdti,LidiaH@vw2rk4h.onmicrosoft.com,simulated-persona,Lead Portal Eng (Alex Mercer),Senior Engineer,Engineering
+JoniS@vw2rk4h.onmicrosoft.com,Joni Sherman,Joni,Sherman,AppSec & QA Engineer,bgi,cpe,dcdti,LidiaH@vw2rk4h.onmicrosoft.com,simulated-persona,AppSec & QA Eng (Samira Patel),Paralegal,Legal
+GradyA@vw2rk4h.onmicrosoft.com,Grady Archie,Grady,Archie,Portal UX Designer,bgi,cpe,dcdti,LidiaH@vw2rk4h.onmicrosoft.com,simulated-persona,,Designer,R&D
+AdeleV@vw2rk4h.onmicrosoft.com,Adele Vance,Adele,Vance,"Chief, Requisition & Permit Operations",bgi,rpo,dcdti,MiriamG@vw2rk4h.onmicrosoft.com,simulated-persona,,Retail Manager,Retail
+LynneR@vw2rk4h.onmicrosoft.com,Lynne Robbins,Lynne,Robbins,Senior Permit Clerk,bgi,rpo,dcdti,AdeleV@vw2rk4h.onmicrosoft.com,simulated-persona,Senior Permit Clerk (Milton Waddams),Planner,Retail
+PradeepG@vw2rk4h.onmicrosoft.com,Pradeep Gupta,Pradeep,Gupta,"Chief Auditor, Office of Adhesive Oversight",bgi,oao,dcdti,MiriamG@vw2rk4h.onmicrosoft.com,simulated-persona,Bureau Auditor (Dana Scully-Tape),Accountant,Finance
+LeeG@vw2rk4h.onmicrosoft.com,Lee Gu,Lee,Gu,"Director, Bureau of Provisional Infrastructure",bpi,,dcdti,PattiF@vw2rk4h.onmicrosoft.com,simulated-persona,,Director,Manufacturing
+HenriettaM@vw2rk4h.onmicrosoft.com,Henrietta Mueller,Henrietta,Mueller,Principal Ledger API Developer,bpi,sle,dcdti,LeeG@vw2rk4h.onmicrosoft.com,simulated-persona,Principal Ledger API Dev (Marcus Vance),Developer,R&D
+IsaiahL@vw2rk4h.onmicrosoft.com,Isaiah Langer,Isaiah,Langer,Field Dispatch Coordinator,bpi,fdo,dcdti,LeeG@vw2rk4h.onmicrosoft.com,simulated-persona,,Sales Rep,Sales

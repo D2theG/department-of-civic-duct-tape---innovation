@@ -1,0 +1,35 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeFile="Site.master.cs" Inherits="SiteMaster" %>
+<!DOCTYPE html>
+<html lang="en">
+<head runat="server">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OCIO Enterprise IT Asset Tracker</title>
+  <link rel="icon" href="<%= ResolveUrl("~/favicon.ico") %>" />
+  <link rel="stylesheet" href="<%= ResolveUrl("~/css/site.css") %>" />
+</head>
+<body>
+  <form id="form1" runat="server">
+    <header class="top">
+      <a class="brand" href="<%= ResolveUrl("~/Default.aspx") %>">
+        <img src="<%= ResolveUrl("~/images/dcdti-seal-96.png") %>" alt="" width="44" height="44" />
+        <span><strong>Enterprise IT Asset Tracker</strong><small>Office of the Chief Information Officer &middot; Cloud Platform Foundation</small></span>
+      </a>
+      <nav runat="server" id="nav">
+        <a href="<%= ResolveUrl("~/Default.aspx") %>">Dashboard</a>
+        <a href="<%= ResolveUrl("~/Assets.aspx") %>">Assets</a>
+        <a href="<%= ResolveUrl("~/Licenses.aspx") %>">Licenses</a>
+        <asp:PlaceHolder runat="server" ID="adminLink"><a href="<%= ResolveUrl("~/Admin/Users.aspx") %>">Admin</a></asp:PlaceHolder>
+        <span class="who"><asp:Literal runat="server" ID="who" /> &middot; <a href="<%= ResolveUrl("~/Logout.aspx") %>">Sign out</a></span>
+      </nav>
+    </header>
+    <main>
+      <asp:ContentPlaceHolder ID="Main" runat="server" />
+    </main>
+    <footer>
+      Department of Civic Duct Tape &amp; Innovation &middot; For official use by authorized tape personnel only
+      &middot; <asp:Literal runat="server" ID="build" />
+    </footer>
+  </form>
+</body>
+</html>
