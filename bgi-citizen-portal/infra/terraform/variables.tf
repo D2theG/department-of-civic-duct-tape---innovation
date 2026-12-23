@@ -127,6 +127,24 @@ variable "storage_allowed_ip_ranges" {
   default     = []
 }
 
+variable "xsiam_collector_ip_ranges" {
+  description = <<-EOT
+    Comma-separated public IPs / CIDRs of the Cortex XSIAM collector (its
+    egress addresses for the tenant's region). Allowed through the firewall
+    of the XSIAM checkpoint storage account only, not the citizen filings
+    storage. CI sets it from the XSIAM_EGRESS_IPS variable.
+  EOT
+  type        = string
+  default     = ""
+
+  validation {
+    condition = startswith(var.xsiam_collector_ip_ranges, "$") || alltrue([
+      for r in compact(split(",", replace(var.xsiam_collector_ip_ranges, " ", ""))) : can(cidrhost(strcontains(r, "/") ? r : "${r}/32", 0))
+    ])
+    error_message = "xsiam_collector_ip_ranges must be comma-separated IPv4 addresses or CIDRs, e.g. 203.0.113.10,198.51.100.0/28."
+  }
+}
+
 variable "enable_acr" {
   description = <<-EOT
     Create the lab ACR. Set false where tenant policy forces registries

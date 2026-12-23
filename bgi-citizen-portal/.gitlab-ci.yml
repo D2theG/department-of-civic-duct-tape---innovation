@@ -42,6 +42,8 @@ variables:
     "subject":"project_path:${CI_PROJECT_PATH}:ref_type:branch:ref:${CI_DEFAULT_BRANCH}"}]
   # Storage firewalls allow the operator IP (same as the dev LoadBalancer)
   TF_VAR_storage_allowed_ip_ranges: '["${DEV_LB_SOURCE_RANGES}"]'
+  # XSIAM collector egress IPs (comma-separated CI/CD variable), checkpoint storage only
+  TF_VAR_xsiam_collector_ip_ranges: ${XSIAM_EGRESS_IPS}
   # Tenant policy forces registries private; images go to this project's
   # GitLab Container Registry instead of ACR (docs/gitlab-cicd.md).
   TF_VAR_enable_acr: "false"

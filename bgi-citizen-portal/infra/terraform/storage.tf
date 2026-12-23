@@ -7,6 +7,10 @@
 locals {
   # Storage IP rules take bare addresses for single hosts, not /32 or /31.
   storage_ip_rules = [for r in var.storage_allowed_ip_ranges : trimsuffix(r, "/32")]
+  # Azure storage IP rules take plain IPs, not /32 (or /31) ranges.
+  # An unset CI variable can arrive as the literal "${XSIAM_EGRESS_IPS}": ignore it.
+  xsiam_collector_ip_list  = startswith(var.xsiam_collector_ip_ranges, "$") ? [] : compact(split(",", replace(var.xsiam_collector_ip_ranges, " ", "")))
+  xsiam_collector_ip_rules = [for r in local.xsiam_collector_ip_list : trimsuffix(r, "/32")]
 }
 
 resource "azurerm_storage_account" "dspm" {

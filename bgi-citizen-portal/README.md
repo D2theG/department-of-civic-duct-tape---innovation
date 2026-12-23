@@ -142,11 +142,13 @@ az eventhubs namespace authorization-rule keys list -g "$RG" --namespace-name "$
 # Event Hub: evh-xsiam-cloud-logs   consumer group: cg-cortex-xsiam
 ```
 
-If the XSIAM collector also asks for a checkpoint storage account, note that
-`stdcdtixsiam<suffix>` denies network access by default (tenant policy), so
-the collector cannot reach it until XSIAM's egress IPs are allowed. In CI,
-`storage_allowed_ip_ranges` is built from `DEV_LB_SOURCE_RANGES` and covers
-all lab storage accounts. Leave the field empty if the collector allows that.
+The collector also needs a checkpoint storage account: `stdcdtixsiam<suffix>`.
+Read its connection string with
+`az storage account show-connection-string -g "$RG" -n stdcdtixsiam<suffix> --query connectionString -o tsv`.
+It denies network access by default (tenant policy), so put XSIAM's egress
+IPs for your tenant's region in the `XSIAM_EGRESS_IPS` CI/CD variable
+(comma-separated) and re-run the pipeline: they are allowed on that account
+only (`xsiam_collector_ip_ranges`), not on the citizen filings storage.
 
 With local state, Terraform prints the same values:
 
