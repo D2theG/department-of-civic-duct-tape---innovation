@@ -60,7 +60,10 @@ umask 077
 aws secretsmanager get-secret-value --region "$region" --secret-id "$db_secret" \
   --query SecretString --output text \
   | jq -R --argjson labels "$labels" '{
-      auth: { rootPassword: . },
+      # auth.password: chart 11.5.7 looks up "mariadb-password" on every
+      # upgrade even with no auth.username; supplying it satisfies the check
+      # and it is never stored (no app user is created).
+      auth: { rootPassword: ., password: . },
       image: { repository: "bitnamilegacy/mariadb" },
       global: { security: { allowInsecureImages: true } },
       primary: { persistence: { enabled: false } },
