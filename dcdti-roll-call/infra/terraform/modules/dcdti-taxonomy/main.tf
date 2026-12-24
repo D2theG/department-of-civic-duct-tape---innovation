@@ -29,8 +29,8 @@ variable "division" {
   description = "Owning office or bureau (DCDTI-STD-001 §2.1)."
   type        = string
   validation {
-    condition     = can(regex("^(hq|bgi|bpi|ocio)$", var.division))
-    error_message = "division must be one of: hq, bgi, bpi, ocio."
+    condition     = can(regex("^(os|bgi|bpi|ocio)$", var.division))
+    error_message = "division must be one of: os, bgi, bpi, ocio."
   }
 }
 
@@ -38,18 +38,18 @@ variable "sub_org" {
   description = "Owning unit (DCDTI-STD-001 §2.1). Unit codes are unique Department-wide; the unit must belong to var.division."
   type        = string
   validation {
-    condition     = can(regex("^(ost|cpe|rpo|oao|sle|fdo|cso|plt)$", var.sub_org))
-    error_message = "sub_org must be one of: ost, cpe, rpo, oao, sle, fdo, cso, plt."
+    condition     = can(regex("^(opa|cpe|rpo|oao|sle|fdo|cso|plt)$", var.sub_org))
+    error_message = "sub_org must be one of: opa, cpe, rpo, oao, sle, fdo, cso, plt."
   }
   # Parent rule (§1.1): keep this map in step with the spec.
   validation {
     condition = lookup({
-      ost = "hq"
+      opa = "os"
       cpe = "bgi", rpo = "bgi", oao = "bgi"
       sle = "bpi", fdo = "bpi"
       cso = "ocio", plt = "ocio"
     }, var.sub_org, "") == var.division
-    error_message = "sub_org must belong to division (ost: hq; cpe/rpo/oao: bgi; sle/fdo: bpi; cso/plt: ocio)."
+    error_message = "sub_org must belong to division (opa: os; cpe/rpo/oao: bgi; sle/fdo: bpi; cso/plt: ocio)."
   }
 }
 

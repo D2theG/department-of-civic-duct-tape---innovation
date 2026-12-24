@@ -25,8 +25,8 @@ run "department_level_tags" {
   command = plan
 
   assert {
-    condition     = local.tags.org == "dcdti" && local.tags.division == "hq" && local.tags.sub_org == "ost" && local.tags.owned_by == "ost" && local.tags.app == "dcdti-roll-call"
-    error_message = "Roll Call must be tagged org=dcdti, division=hq, sub_org=ost, owned_by=ost, app=dcdti-roll-call."
+    condition     = local.tags.org == "dcdti" && local.tags.division == "os" && local.tags.sub_org == "opa" && local.tags.owned_by == "opa" && local.tags.app == "dcdti-roll-call"
+    error_message = "Roll Call must be tagged org=dcdti, division=os, sub_org=opa, owned_by=opa, app=dcdti-roll-call."
   }
   assert {
     condition     = local.tags.env == "prod" && local.tags.criticality == "high" && local.tags.lab_owner == "dgabel"
@@ -93,7 +93,7 @@ run "rejects_unit_outside_its_division" {
   }
 
   variables {
-    division  = "hq"
+    division  = "os"
     sub_org   = "cpe"
     lab_owner = "dgabel"
   }

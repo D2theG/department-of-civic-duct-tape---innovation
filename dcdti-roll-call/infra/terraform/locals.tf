@@ -1,10 +1,10 @@
-# Department level: division hq / sub_org ost, the Office of the Secretary of
-# Tape (DCDTI-STD-001 rev 1.3 §1.1, §8). org defaults to dcdti.
+# Department level: division os (Office of the Secretary) / sub_org opa (Office
+# of Public Affairs), DCDTI-STD-001 rev 1.3 §1.1, §8. org defaults to dcdti.
 module "taxonomy" {
   source = "./modules/dcdti-taxonomy"
 
-  division        = "hq"
-  sub_org         = "ost"
+  division        = "os"
+  sub_org         = "opa"
   app             = "dcdti-roll-call"
   lab_owner       = var.lab_owner
   lab_owner_email = var.lab_owner_email

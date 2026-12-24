@@ -2,14 +2,14 @@
 
 **Document ID:** `DCDTI-STD-001` (Enterprise System of Record)  
 **Revision:** `1.3` **DRAFT** (Three-level `org` / `division` / `sub_org` hierarchy; see §9 for the change from `1.2` and its rollout status)  
-**Cloud Footprint:** Microsoft Azure (`division: bgi`; `division: ocio` Windows workloads), Amazon Web Services (`division: bpi`; `division: hq`), Google Cloud Platform (`division: bpi` / analytics), and Multi-Cloud Enterprise Foundation (`division: ocio`); every resource carries `org: dcdti`  
+**Cloud Footprint:** Microsoft Azure (`division: bgi`; `division: ocio` Windows workloads), Amazon Web Services (`division: bpi`; `division: os`), Google Cloud Platform (`division: bpi` / analytics), and Multi-Cloud Enterprise Foundation (`division: ocio`); every resource carries `org: dcdti`  
 **Security Platform Scope:** Palo Alto Networks **Cortex XSIAM** & **Cortex Cloud**, plus scoped **Prisma Cloud** validation for migration and feature-parity bridging  
 
 ---
 
 ## 1. Complete Organization Hierarchy & Persona Registry
 
-The Department is modelled in **three levels, one tag key per level**: `org` (always `dcdti`, the Department), `division` (an office or bureau: `hq`, `bgi`, `bpi`, `ocio`) and `sub_org` (an operating unit, such as `cpe`). Unit codes are unique across the whole Department, so a `sub_org` value names one unit on its own without repeating its division. Each level has its own key because tag-based scoping in every platform this lab uses (Cortex / Prisma asset groups, AWS ABAC, Azure Policy, Kubernetes label selectors) matches whole values only; a level that had to be found by prefix could not be scoped. §2.4 maps the three levels onto each platform's own hierarchy.
+The Department is modelled in **three levels, one tag key per level**: `org` (always `dcdti`, the Department), `division` (an office or bureau: `os`, `bgi`, `bpi`, `ocio`) and `sub_org` (an operating unit, such as `cpe`). Unit codes are unique across the whole Department, so a `sub_org` value names one unit on its own without repeating its division. Each level has its own key because tag-based scoping in every platform this lab uses (Cortex / Prisma asset groups, AWS ABAC, Azure Policy, Kubernetes label selectors) matches whole values only; a level that had to be found by prefix could not be scoped. §2.4 maps the three levels onto each platform's own hierarchy.
 
 All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`) so keys evaluate identically across AWS resource tags, strict GCP labels, case-insensitive Azure Resource Manager APIs, and case-sensitive Kubernetes labels and Cortex XSIAM XQL queries.
 
@@ -18,8 +18,8 @@ All organizational identifiers use **strictly lowercase ASCII** (`^[a-z0-9_-]+$`
 | Tier | Parent | Canonical Code | Full Official Name | Primary Cloud Anchor | Functional Orientation & Lab Security Role | Official Tagline |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Cabinet Agency (Root)** | Executive Branch | `org: dcdti` | **Department of Civic Duct Tape & Innovation** | Multi-Cloud Root (AWS Org / GCP Org / Azure Tenant) | Federal parent department & federated identity root (`dcdti.gov.example`) | *"Holding Modern Governance Together, One Roll at a Time."* |
-| **Division 0 (Department HQ)** | `org: dcdti` | `division: hq` | **Department Headquarters** | **AWS (EKS + CodeCommit)** | The Secretary's headquarters; parent of the Office of the Secretary of Tape | *"Every Voice, Firmly Attached."* |
-| **Sub-Org 0A (Secretary's Office)** | `division: hq` | `sub_org: ost` | **Office of the Secretary of Tape** | **AWS (EKS + CodeCommit)** | Department-level public engagement run by the Secretary and the Secretary's staff; owns **App 4 (`dcdti-roll-call`)**, the Department's public social feed, and its AWS-native CI/CD | *"Every Voice, Firmly Attached."* |
+| **Division 0 (Secretary's Office)** | `org: dcdti` | `division: os` | **Office of the Secretary** | **AWS (EKS + CodeCommit)** | The Secretary and the Secretary's immediate staff; department-level offices sit under it | *"Every Voice, Firmly Attached."* |
+| **Sub-Org 0A (Public Affairs)** | `division: os` | `sub_org: opa` | **Office of Public Affairs** | **AWS (EKS + CodeCommit)** | Department-level public engagement on the Secretary's behalf; owns **App 4 (`dcdti-roll-call`)**, the Department's public social feed, and its AWS-native CI/CD | *"Every Voice, Firmly Attached."* |
 | **Division 1 (Operating Bureau)** | `org: dcdti` | `division: bgi` | **Bureau of Good Intentions** | **Microsoft Azure** | Public citizen services, municipal permitting, and external portal risk owner | *"Meaning Well Since Fiscal Year 1974."* |
 | **Sub-Org 1A (App Dev)** | `division: bgi` | `sub_org: cpe` | **Citizen Portal Engineering** | **Azure (AKS + Blob)** | Owns **App 1 (`bgi-citizen-portal`)**, AKS namespaces, CI/CD pipelines, and citizen DSPM Blob stores | *"Move Fast and Patch Things."* |
 | **Sub-Org 1B (Business Ops)** | `division: bgi` | `sub_org: rpo` | **Requisition & Permit Operations** | Azure / SaaS | Non-technical caseworkers generating baseline administrative portal & storage read telemetry | *"Every Waiver Stamped Eventually."* |
@@ -57,8 +57,8 @@ Every taggable AWS, GCP, and Azure resource, Kubernetes namespace/pod, seeded ob
 | Tag / Label Key | Validation Regex | Allowed / Example Values | Multi-Cloud Governance, Normalization & Inheritance Rule |
 | :--- | :--- | :--- | :--- |
 | **`org`** | `^dcdti$` | `dcdti` | The Department: the one anchor every resource, identity and event shares, so all offices and bureaus aggregate under a single value. Maps to AD `company` / SCIM `organization` (§2.4). |
-| **`division`** | `^(hq\|bgi\|bpi\|ocio)$` | `hq`, `bgi`, `bpi`, `ocio` | The owning office or bureau. Maps to AD `division` and to an XSIAM / Xpanse business unit (§2.4). Scope a bureau (for example the BGI auditor) with `division = bgi`. |
-| **`sub_org`** | `^(ost\|cpe\|rpo\|oao\|sle\|fdo\|cso\|plt)$` | `ost`, `cpe`, `rpo`, `oao`, `sle`, `fdo`, `cso`, `plt` | The operating engineering, business, or oversight unit. **Unit codes are unique Department-wide**: a new unit takes a code no other division uses, so `sub_org` alone identifies the unit and its division. Each unit belongs to exactly one `division` (§1.1); a resource's `division` must be its `sub_org`'s parent. Maps to AD `department` (§2.4). |
+| **`division`** | `^(os\|bgi\|bpi\|ocio)$` | `os`, `bgi`, `bpi`, `ocio` | The owning office or bureau. Maps to AD `division` and to an XSIAM / Xpanse business unit (§2.4). Scope a bureau (for example the BGI auditor) with `division = bgi`. |
+| **`sub_org`** | `^(opa\|cpe\|rpo\|oao\|sle\|fdo\|cso\|plt)$` | `opa`, `cpe`, `rpo`, `oao`, `sle`, `fdo`, `cso`, `plt` | The operating engineering, business, or oversight unit. **Unit codes are unique Department-wide**: a new unit takes a code no other division uses, so `sub_org` alone identifies the unit and its division. Each unit belongs to exactly one `division` (§1.1); a resource's `division` must be its `sub_org`'s parent. Maps to AD `department` (§2.4). |
 | **`env`** | `^(dev\|stage\|prod)$` | `dev`, `stage`, `prod` | Workload lifecycle stage. Shared multi-tenant foundation resources (shared VPC/VNet, EKS/GKE/AKS cluster, registries) inherit `prod` to reflect highest hosted blast radius. |
 | **`criticality`** | `^(low\|medium\|high)$` | `low`, `medium`, `high` | Deterministic risk weight bound 1:1 to `env` (`dev` → `low`, `stage` → `medium`, `prod` → `high`; shared foundation → `high`). |
 | **`lab_owner`** | `^[a-z][a-z0-9-]{0,18}[a-z0-9]$` | `jane-doe`, `bsmith`, `ci-nightly` | **Normalized slug of the real human engineer (or CI runner) that deployed the stack.** Lowercase alphanumeric + hyphens only (satisfies GCP label rules, K8s labels, and RFC-1123 hostnames). |
@@ -108,7 +108,7 @@ The three org levels map onto each platform's own hierarchy as follows. Every pl
 | **Cortex XSIAM / Cortex Cloud assets** | tag `org` | tag `division` | tag `sub_org` | SBAC only through **dynamic asset groups**, on attributes including **Tags** and **Hierarchy Path** (also Organization, Account Name, Business Application Names, Kubernetes cluster/namespace, Repository Name, Resource Group). Tag `owner` / `owned_by` fill the asset **Owners** field | Cortex docs: Asset groups, Asset ownership |
 | **Cortex XDM** | n/a | n/a | n/a | `xdm.source.user` / `xdm.source.identity` have `ou`, `dn`, `title`, `location`, `groups`, `roles` and no company, division or department field: identity hierarchy travels in the AD OU path; resource hierarchy joins from the taxonomy lookup dataset (§2.3 row 9) | Cortex docs: XDM schema |
 
-Display names are fixed once per value and used identically wherever a platform matches names exactly (Xpanse business units, ServiceNow, Entra): `dcdti` = "Department of Civic Duct Tape & Innovation", `hq` = "Department Headquarters", `bgi` = "Bureau of Good Intentions", `bpi` = "Bureau of Provisional Infrastructure", `ocio` = "Office of the Chief Tape Officer", and each `sub_org` its §1.1 name.
+Display names are fixed once per value and used identically wherever a platform matches names exactly (Xpanse business units, ServiceNow, Entra): `dcdti` = "Department of Civic Duct Tape & Innovation", `os` = "Office of the Secretary", `bgi` = "Bureau of Good Intentions", `bpi` = "Bureau of Provisional Infrastructure", `ocio` = "Office of the Chief Tape Officer", and each `sub_org` its §1.1 name.
 
 ---
 
@@ -119,8 +119,8 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | Governance Dimension | Hybrid AD LDAP Attribute | Microsoft Entra ID Property | Entra Custom Security Attribute (`DCDTI_Gov`) | Federated OIDC / SAML Claim | Example (`a.mercer` vs. Real Operator) | Multi-Cloud Security Consumer |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Org (`org`)** | `company` | `companyName` | `DCDTI_Gov.org` | `org` / `aws:PrincipalTag/org` | `dcdti` (every user) | Tenant-wide directory scoping across Azure, AWS, and GCP |
-| **Division (`division`)** | `division` | `employeeOrgData.division` | `DCDTI_Gov.division` | `division` / `aws:PrincipalTag/division` | `bgi` (`hq` for the Secretary and the Secretary's staff) | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
-| **Sub-Org (`sub_org`)** | `department` | `department` | `DCDTI_Gov.sub_org` | `sub_org` / `aws:PrincipalTag/sub_org` | `cpe` (`ost` for the Secretary's staff) | Attributes git commits, CLI actions, and K8s RBAC events to sub-org |
+| **Division (`division`)** | `division` | `employeeOrgData.division` | `DCDTI_Gov.division` | `division` / `aws:PrincipalTag/division` | `bgi` (`os` for the Secretary and the Secretary's staff) | Cortex XSIAM CIE ownership, SBAC, and AWS/Azure ABAC session tags |
+| **Sub-Org (`sub_org`)** | `department` | `department` | `DCDTI_Gov.sub_org` | `sub_org` / `aws:PrincipalTag/sub_org` | `cpe` (`opa` for public affairs staff) | Attributes git commits, CLI actions, and K8s RBAC events to sub-org |
 | **Directory placement** | OU path / `distinguishedName` | *(synced from AD)* | N/A | N/A | `OU=cpe,OU=bgi,OU=dcdti,...` | XDM has no company, division or department field; it carries `xdm.source.user.ou` and `xdm.source.user.dn`, so an OU path that mirrors the hierarchy puts all three levels in every identity event (§2.4) |
 | **Authorized Env Scope** | `extensionAttribute1` | `onPremisesExtensionAttributes.extensionAttribute1` | `DCDTI_Gov.env_scope` | `env_scope` | `["dev","stage"]` | Cloud ABAC storage conditions matching resource `env` tag |
 | **Max Criticality Clearance** | `extensionAttribute2` | `onPremisesExtensionAttributes.extensionAttribute2` | `DCDTI_Gov.max_criticality` | `criticality_max` | `medium` *(JIT to `high`)* | Gates PIM elevation and weights identity blast-radius scoring |
@@ -174,7 +174,7 @@ Microsoft Entra ID serves as the central enterprise Identity Provider (IdP) acro
 | :--- | :--- | :--- | :--- | :--- |
 | **Canonical `app` Slug** | **`bgi-citizen-portal`** | **`bpi-adhesive-ledger`** | **`ocio-asset-tracker`** | **`dcdti-roll-call`** |
 | **Display Name** | BGI Citizen Self-Service Portal | BPI Municipal Adhesive & Supply Ledger API | OCIO Enterprise IT Asset Tracker | Roll Call: the Department's social feed |
-| **Owning `division` / `sub_org`** *(all `org: dcdti`)* | `division: bgi` / `sub_org: cpe` | `division: bpi` / `sub_org: sle` | `division: ocio` / `sub_org: plt` | `division: hq` / `sub_org: ost` (department level) |
+| **Owning `division` / `sub_org`** *(all `org: dcdti`)* | `division: bgi` / `sub_org: cpe` | `division: bpi` / `sub_org: sle` | `division: ocio` / `sub_org: plt` | `division: os` / `sub_org: opa` (department level) |
 | **Cloud Provider Anchor** | **Microsoft Azure** (AKS, ACR, Azure Blob Storage, Event Hub) | **AWS** (EKS, ECR, S3, RDS) & **GCP** (GKE / BigQuery / GCS analytics mirror) | **Microsoft Azure** (Windows Server 2022 VMs: IIS web tier + SQL Server 2022) | **AWS** (EKS, ECR, ALB; CodeCommit + CodePipeline + CodeBuild) |
 | **Business Function** | Public citizens file Form 27B/6 duct-tape requisitions, purchase red-tape bypass stamps, and upload pothole permits | Internal municipal warehouses and dispatch crews track adhesive inventory, vendor contracts, and bulk shipments via REST API | Agency staff check out, assign and retire laptops, kiosks, servers and software licences; OCIO tracks the hardware estate, including the 1998 middleware server nobody may reboot | Citizens and staff post "strips", stick (like) them and follow constituents on the Department's official public social network |
 | **Upstream Open-Source Baseline** | **OWASP Juice Shop** (`v20.5.x` — Node.js 24, Express, TypeScript, Angular 22) | **OWASP crAPI** or **FastAPI / OpenAPI 3.1 Microservice** | **Purpose-built, deliberately vulnerable** ASP.NET Web Forms app (.NET Framework 4.8, SQL Server), in the spirit of OWASP WebGoat.NET | **Unguard** (Dynatrace, Apache 2.0, `v0.26.0` pinned by commit): polyglot microservices; only the Next.js frontend is rebranded |
@@ -304,9 +304,9 @@ The asset tracker has one environment, so instead of a dev → prod gradient it 
 
 ---
 
-## 8. Detailed Engineering & Resource Mapping: `dcdti-roll-call` (`division:hq` / `sub_org:ost` on AWS)
+## 8. Detailed Engineering & Resource Mapping: `dcdti-roll-call` (`division:os` / `sub_org:opa` on AWS)
 
-Roll Call is the Department's official public social feed ("Every voice, firmly attached"), run at department level by Headquarters. It is the lab's AWS workload and deliberately uses a different toolchain from Apps 1 and 3: source in **AWS CodeCommit**, CI/CD in **CodePipeline + CodeBuild**, workload on **EKS**. That gives Cortex a second VCS and pipeline to discover, and a polyglot microservice estate (Java, .NET, Node.js, PHP, Go, Python) for image and runtime findings.
+Roll Call is the Department's official public social feed ("Every voice, firmly attached"), run at department level by the Office of Public Affairs in the Office of the Secretary. It is the lab's AWS workload and deliberately uses a different toolchain from Apps 1 and 3: source in **AWS CodeCommit**, CI/CD in **CodePipeline + CodeBuild**, workload on **EKS**. That gives Cortex a second VCS and pipeline to discover, and a polyglot microservice estate (Java, .NET, Node.js, PHP, Go, Python) for image and runtime findings.
 
 ### 8.1 Source Repository, Build & Deployment Coordinates
 
@@ -372,16 +372,16 @@ Optional demo traffic: the user simulator is always on; the malicious load gener
 | Item | Revision `1.2` | Revision `1.3` |
 | :--- | :--- | :--- |
 | Department anchor | none on resources (`agency: dcdti` in the directory only) | `org: dcdti` on every resource, identity and event |
-| Bureau / office key | `org` (`bgi`, `bpi`, `ocio`; `dcdti` for HQ) | `division` (`hq`, `bgi`, `bpi`, `ocio`) |
-| Unit key | `sub_org` (`cpe`, `rpo`, ...; `hq`) | `sub_org`, same codes, unique Department-wide (`cpe`, `rpo`, ...; `ost` for the Secretary's office) |
-| Value map | `bgi`/`cpe`, `bgi`/`rpo`, `bgi`/`oao`, `bpi`/`sle`, `bpi`/`fdo`, `ocio`/`cso`, `ocio`/`plt`, `dcdti`/`hq` | `bgi`/`cpe`, `bgi`/`rpo`, `bgi`/`oao`, `bpi`/`sle`, `bpi`/`fdo`, `ocio`/`cso`, `ocio`/`plt`, `hq`/`ost`: only the HQ unit's code changes |
+| Bureau / office key | `org` (`bgi`, `bpi`, `ocio`; `dcdti` for the department level) | `division` (`os`, `bgi`, `bpi`, `ocio`) |
+| Unit key | `sub_org` (`cpe`, `rpo`, ...; `hq`) | `sub_org`, same codes, unique Department-wide (`cpe`, `rpo`, ...; `opa` for the Office of Public Affairs) |
+| Value map | `bgi`/`cpe`, `bgi`/`rpo`, `bgi`/`oao`, `bpi`/`sle`, `bpi`/`fdo`, `ocio`/`cso`, `ocio`/`plt`, `dcdti`/`hq` | `bgi`/`cpe`, `bgi`/`rpo`, `bgi`/`oao`, `bpi`/`sle`, `bpi`/`fdo`, `ocio`/`cso`, `ocio`/`plt`, `os`/`opa`: only the department-level unit changes (`dcdti`/`hq` becomes `os`/`opa`) |
 | Directory attributes | `company` = agency, `department` = org, `division` = sub_org | `company` = org, `division` = division, `department` = sub_org; OU path mirrors all three |
 | New optional tag | n/a | `owned_by` = owning `sub_org` (§2.2) |
 | Names (groups, identities, asset groups, resources) | `grp-dcdti-bgi-cpe-...` | unchanged (§4.1); new division roll-up asset group `ag-{lab_owner}-{division}` |
 
 ### 9.2 Where the change lands
 
-1. **Taxonomy Terraform module** (copied into each app): key list, `division` regex, `sub_org` regex (`hq` becomes `ost`), and a check that `division` is the parent of `sub_org`; per-app `locals` pass `division`.
+1. **Taxonomy Terraform module** (copied into each app): key list, `division` regex, `sub_org` regex (`hq` becomes `opa`), and a check that `division` is the parent of `sub_org`; per-app `locals` pass `division`.
 2. **Azure Policy**: add `audit-tag-division` (both Azure apps).
 3. **CI / deploy inputs**: GitLab CI variables and Makefiles that pass `org` / `sub_org`; Kubernetes label overlays and Downward API env (`DIVISION`); OCI image `LABEL`s.
 4. **Telemetry**: Fluent Bit top-level keys add `division`; the taxonomy lookup dataset adds a `division` column (the BGI `bgi_taxonomy_lookup` name may stay, or become `dcdti_taxonomy_lookup`).

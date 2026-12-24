@@ -42,7 +42,7 @@ if [ -z "${EKS_ADMIN_PRINCIPALS:-}" ]; then
   esac
 fi
 
-tags=(org=dcdti sub_org=hq env=prod criticality=high "lab_owner=${LAB_OWNER}"
+tags=(org=dcdti division=os sub_org=opa owned_by=opa env=prod criticality=high "lab_owner=${LAB_OWNER}"
       app=dcdti-roll-call component=pipeline managed_by=cloudformation
       "lab_owner_email=${LAB_OWNER_EMAIL}" "lab_ttl_date=${LAB_TTL_DATE}" sec_plane=cortex-native)
 

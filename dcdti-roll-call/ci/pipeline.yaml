@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Roll Call (dcdti / hq): CodeCommit source, CodePipeline + CodeBuild CI/CD and
+  Roll Call (dcdti / os / opa): CodeCommit source, CodePipeline + CodeBuild CI/CD and
   the CodeCommit push user (DCDTI-STD-001 §8.1). Deployed once per account and
   region by scripts/bootstrap-aws.sh; everything else is Terraform run by this
   pipeline.
