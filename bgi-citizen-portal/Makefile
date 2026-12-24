@@ -30,7 +30,12 @@ LAB_TTL_DAYS     ?= 7
 LAB_TTL_DATE     ?= $(shell date -u -d "+$(LAB_TTL_DAYS) days" +%F 2>/dev/null || date -u -v+$(LAB_TTL_DAYS)d +%F)
 
 # Source ranges allowed to reach the dev LoadBalancer. Default: your public IP.
-DEV_LB_SOURCE_RANGES ?= $(shell curl -fsS https://api.ipify.org 2>/dev/null | sed 's|$$|/32|')
+# Evaluated once (:=) and only when unset: the exported TF_VAR_storage_allowed_ip_ranges
+# below expands it, and a recursive $(shell) default there crashed make on MR
+# pipelines, where the protected CI variable is absent.
+ifeq ($(origin DEV_LB_SOURCE_RANGES),undefined)
+DEV_LB_SOURCE_RANGES := $(shell curl -fsS https://api.ipify.org 2>/dev/null | sed 's|$$|/32|')
+endif
 
 # "a/32, b/32" (comma or space separated) -> ["a/32","b/32"] for TF_VAR_ lists
 comma := ,
