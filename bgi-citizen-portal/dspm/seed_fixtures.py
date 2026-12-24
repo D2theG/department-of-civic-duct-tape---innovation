@@ -206,8 +206,10 @@ def fixtures_for(env: str) -> list[tuple[str, bytes, str, str]]:
 
 def tags_for(env: str, lab_owner: str, data_class: str) -> dict[str, str]:
     return {
-        "org": "bgi",
+        "org": "dcdti",
+        "division": "bgi",
         "sub_org": "cpe",
+        "owned_by": "cpe",
         "env": env,
         "criticality": ENVS[env]["criticality"],
         "lab_owner": lab_owner,

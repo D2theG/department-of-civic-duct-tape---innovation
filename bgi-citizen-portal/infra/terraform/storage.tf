@@ -49,7 +49,8 @@ resource "azurerm_storage_container" "filings" {
   container_access_type = "private"
 
   metadata = {
-    org         = "bgi"
+    org         = "dcdti"
+    division    = "bgi"
     sub_org     = "cpe"
     env         = each.value.tags["env"]
     criticality = each.value.tags["criticality"]

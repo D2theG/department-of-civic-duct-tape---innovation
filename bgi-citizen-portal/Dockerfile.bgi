@@ -83,8 +83,10 @@ ARG RUNTIME_IMAGE
 ARG LAB_OWNER=unknown
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
-LABEL org="bgi" \
+LABEL org="dcdti" \
+      division="bgi" \
       sub_org="cpe" \
+      owned_by="cpe" \
       app="bgi-citizen-portal" \
       lab_owner="${LAB_OWNER}" \
       managed_by="kustomize" \

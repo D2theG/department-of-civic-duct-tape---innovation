@@ -57,12 +57,12 @@ output "k8s_env" {
 }
 
 output "taxonomy_lookup" {
-  description = "Rows for the XSIAM bgi_taxonomy_lookup dataset (resource_key -> Core Five)."
+  description = "Rows for the XSIAM bgi_taxonomy_lookup dataset (resource_key -> Core Six)."
   value = concat(
     [for env, e in local.envs : merge({ resource_key = "${azurerm_kubernetes_cluster.this.name}/${local.names.k8s_ns_prefix}-${env}" },
-    { for k in module.taxonomy.core_five_keys : k => e.tags[k] })],
+    { for k in module.taxonomy.core_keys : k => e.tags[k] })],
     [for env, e in local.envs : merge({ resource_key = azurerm_storage_account.dspm[env].name },
-    { for k in module.taxonomy.core_five_keys : k => e.tags[k] })],
+    { for k in module.taxonomy.core_keys : k => e.tags[k] })],
   )
 }
 

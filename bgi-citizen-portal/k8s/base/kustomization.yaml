@@ -11,8 +11,10 @@ resources:
 
 labels:
   - pairs:
-      org: bgi
+      org: dcdti
+      division: bgi
       sub_org: cpe
+      owned_by: cpe
       app.kubernetes.io/name: bgi-citizen-portal
       app.kubernetes.io/part-of: dcdti
       managed_by: kustomize

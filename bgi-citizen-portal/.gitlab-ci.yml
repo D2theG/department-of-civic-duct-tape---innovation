@@ -1,5 +1,5 @@
 # =============================================================================
-# BGI Citizen Portal (org:bgi / sub_org:cpe) - GitLab CI/CD (gitlab.com Free)
+# BGI Citizen Portal (division:bgi / sub_org:cpe) - GitLab CI/CD (gitlab.com Free)
 #
 #   merge requests : validate only (no cloud access)
 #   main           : validate -> plan -> apply (manual) -> build-image + dspm-seed -> deploy

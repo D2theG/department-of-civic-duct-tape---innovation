@@ -1,5 +1,5 @@
 # =============================================================================
-# BGI Citizen Portal (org:bgi / sub_org:cpe) - portable automation targets
+# BGI Citizen Portal (division:bgi / sub_org:cpe) - portable automation targets
 #
 # Orchestrator-agnostic: the same targets run on a laptop, GitHub Actions,
 # GitLab CI or Azure DevOps (DCDTI-STD-001 §4.4).

@@ -24,6 +24,8 @@ spec:
             # Taxonomy via Downward API (DCDTI-STD-001 §2.3 row 7).
             - name: ORG
               valueFrom: { fieldRef: { fieldPath: "metadata.labels['org']" } }
+            - name: DIVISION
+              valueFrom: { fieldRef: { fieldPath: "metadata.labels['division']" } }
             - name: SUB_ORG
               valueFrom: { fieldRef: { fieldPath: "metadata.labels['sub_org']" } }
             - name: ENV

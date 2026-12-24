@@ -33,7 +33,7 @@ RG="rg-dcdti-${LAB_OWNER}-bgi-cpe-cicd-${LOCATION}"
 ID="id-dcdti-${LAB_OWNER}-bgi-cpe-shared-iac-oidc"
 SCOPE="/subscriptions/${SUBSCRIPTION_ID}"
 SUBJECT="project_path:${GITLAB_PROJECT}:ref_type:branch:ref:${GITLAB_BRANCH}"
-TAGS=(org=bgi sub_org=cpe env=prod criticality=high "lab_owner=${LAB_OWNER}"
+TAGS=(org=dcdti division=bgi sub_org=cpe owned_by=cpe env=prod criticality=high "lab_owner=${LAB_OWNER}"
       app=bgi-citizen-portal sec_plane=cortex-native managed_by=bootstrap-script)
 
 echo "subscription '${SUBSCRIPTION_NAME}' ${SUBSCRIPTION_ID} (tenant ${TENANT_ID})"

@@ -1,4 +1,4 @@
-# BGI Citizen Portal — Infrastructure (`org:bgi` / `sub_org:cpe`, Azure)
+# BGI Citizen Portal — Infrastructure (`division:bgi` / `sub_org:cpe`, Azure)
 
 First deployable IaC for workload #4 in `dcdti_lab_architecture_overview.md`,
 implementing the Azure and Kubernetes parts of `DCDTI-STD-001` §6.
@@ -35,7 +35,7 @@ bgi-citizen-portal/
 | shared | VNet / subnet | `vnet-dcdti-{lab_owner}-bgi-cpe` `10.42.0.0/16` / `snet-aks-workloads` | |
 | shared | ACR (Standard) | `acrdcdtibgi{suffix}` | `admin_enabled` = `enable_cspm_misconfigs` |
 | shared | AKS | `aks-dcdti-{lab_owner}-bgi`, pool `systempool` | node RG `…-aksnodes`; VMSS tags and node labels carry the taxonomy |
-| shared | Azure Policy ×5 | `audit-tag-{org,sub_org,env,criticality,lab_owner}` | built-in *Require a tag on resources*, `enforce = false` |
+| shared | Azure Policy ×6 | `audit-tag-{org,division,sub_org,env,criticality,lab_owner}` | built-in *Require a tag on resources*, `enforce = false` |
 | shared | Event Hub | `evhns-dcdti-{lab_owner}-xsiam-{suffix}` / `evh-xsiam-cloud-logs` / `cg-cortex-xsiam` | Standard tier, 4 partitions |
 | shared | Diagnostic settings | AKS `kube-audit-admin`, `guard`; Blob `StorageRead/Write/Delete` ×3 | → Event Hub |
 | shared | Identity | `id-dcdti-{lab_owner}-bgi-cpe-shared-cicd-oidc` | CI/CD identity uses OIDC only, no secrets |

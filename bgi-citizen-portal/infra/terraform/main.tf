@@ -57,7 +57,7 @@ data "azurerm_policy_definition" "require_tag" {
 }
 
 resource "azurerm_resource_group_policy_assignment" "audit_tag" {
-  for_each = toset(module.taxonomy.core_five_keys)
+  for_each = toset(module.taxonomy.core_keys)
 
   name                 = "audit-tag-${each.key}"
   display_name         = "DCDTI audit: required tag '${each.key}'"

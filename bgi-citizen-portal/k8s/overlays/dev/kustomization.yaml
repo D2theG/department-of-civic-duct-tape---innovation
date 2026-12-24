@@ -15,8 +15,10 @@ resources:
 
 labels:
   - pairs:
-      org: bgi
+      org: dcdti
+      division: bgi
       sub_org: cpe
+      owned_by: cpe
       env: dev
       criticality: low
       managed_by: kustomize

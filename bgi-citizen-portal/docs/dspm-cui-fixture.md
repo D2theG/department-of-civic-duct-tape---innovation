@@ -40,7 +40,7 @@ Blob index tags on the storage copy (set by the seeder):
 
 | Tag | Value |
 | --- | --- |
-| `org` / `sub_org` / `env` / `criticality` / `lab_owner` | `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` |
+| `org` / `division` / `sub_org` / `env` / `criticality` / `lab_owner` | `dcdti` / `bgi` / `cpe` / `dev` / `low` / `{lab_owner}` |
 | `data_class` | **`internal`**: deliberately **under-declared** |
 
 The DSPM classifier should detect `cui-synthetic` content. The gap between

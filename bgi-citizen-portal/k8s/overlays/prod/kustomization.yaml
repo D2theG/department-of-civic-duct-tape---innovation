@@ -17,8 +17,10 @@ components:
 
 labels:
   - pairs:
-      org: bgi
+      org: dcdti
+      division: bgi
       sub_org: cpe
+      owned_by: cpe
       env: prod
       criticality: high
       managed_by: kustomize

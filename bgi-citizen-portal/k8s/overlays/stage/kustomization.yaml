@@ -16,8 +16,10 @@ components:
 
 labels:
   - pairs:
-      org: bgi
+      org: dcdti
+      division: bgi
       sub_org: cpe
+      owned_by: cpe
       env: stage
       criticality: medium
       managed_by: kustomize

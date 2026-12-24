@@ -12,7 +12,7 @@ resource "random_string" "suffix" {
 module "taxonomy" {
   source = "./modules/dcdti-taxonomy"
 
-  org             = "bgi"
+  division        = "bgi" # DCDTI-STD-001 rev 1.3; org defaults to dcdti
   sub_org         = "cpe"
   app             = "bgi-citizen-portal"
   lab_owner       = var.lab_owner
@@ -23,13 +23,13 @@ module "taxonomy" {
 
 # Telemetry plumbing is operated by Cyber & Sticky Operations (ocio/cso), but
 # in this stack it only carries the portal's logs, so it belongs to the
-# bgi-citizen-portal app: org/sub_org say who runs it, app says what it serves,
+# bgi-citizen-portal app: division/sub_org say who runs it, app says what it serves,
 # component says what it does. If another app's stack ever shares this Event
 # Hub, switch app back to "xsiam-telemetry".
 module "taxonomy_soc" {
   source = "./modules/dcdti-taxonomy"
 
-  org             = "ocio"
+  division        = "ocio"
   sub_org         = "cso"
   app             = "bgi-citizen-portal"
   lab_owner       = var.lab_owner
