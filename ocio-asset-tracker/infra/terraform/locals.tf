@@ -3,7 +3,7 @@ data "azurerm_client_config" "current" {}
 module "taxonomy" {
   source = "./modules/dcdti-taxonomy"
 
-  org             = "ocio"
+  division        = "ocio" # DCDTI-STD-001 rev 1.3; org defaults to dcdti
   sub_org         = "plt"
   app             = "ocio-asset-tracker"
   lab_owner       = var.lab_owner

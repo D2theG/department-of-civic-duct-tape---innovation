@@ -33,7 +33,7 @@ RG="rg-dcdti-${LAB_OWNER}-ocio-plt-cicd-${LOCATION}"
 ID="id-dcdti-${LAB_OWNER}-ocio-plt-shared-iac-oidc"
 SCOPE="/subscriptions/${SUBSCRIPTION_ID}"
 SUBJECT="project_path:${GITLAB_PROJECT}:ref_type:branch:ref:${GITLAB_BRANCH}"
-TAGS=(org=ocio sub_org=plt env=prod criticality=high "lab_owner=${LAB_OWNER}"
+TAGS=(org=dcdti division=ocio sub_org=plt owned_by=plt env=prod criticality=high "lab_owner=${LAB_OWNER}"
       app=ocio-asset-tracker component=identity sec_plane=cortex-native managed_by=bootstrap-script)
 
 echo "subscription '${SUBSCRIPTION_NAME}' ${SUBSCRIPTION_ID} (tenant ${TENANT_ID})"

@@ -1,5 +1,5 @@
 # =============================================================================
-# OCIO Enterprise IT Asset Tracker (org:ocio / sub_org:plt) - GitLab CI/CD
+# OCIO Enterprise IT Asset Tracker (division:ocio / sub_org:plt) - GitLab CI/CD
 #
 #   merge requests : validate only (no cloud access)
 #   main           : validate -> plan -> apply (manual; also deploys the app and database)

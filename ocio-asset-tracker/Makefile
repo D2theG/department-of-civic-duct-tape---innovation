@@ -1,5 +1,5 @@
 # =============================================================================
-# OCIO Enterprise IT Asset Tracker (org:ocio / sub_org:plt) - automation targets
+# OCIO Enterprise IT Asset Tracker (division:ocio / sub_org:plt) - automation targets
 #
 #   make tf-init tf-plan tf-apply   infrastructure (DCDTI-STD-001 §7.2)
 #   make yor-tag / yor-check        code-to-cloud tags

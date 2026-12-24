@@ -1,4 +1,4 @@
-# OCIO Enterprise IT Asset Tracker (`org:ocio` / `sub_org:plt`, Azure)
+# OCIO Enterprise IT Asset Tracker (`division:ocio` / `sub_org:plt`, Azure)
 
 App 3 of the DCDTI lab (DCDTI-STD-001 §7): the agency's IT asset register,
 run by Cloud Platform Foundation. It is the deliberately legacy workload, an
@@ -48,7 +48,7 @@ the app are lost). The footer shows the build (a hash of `app/`) and posture.
 
 | Resource | Name | Notes |
 |---|---|---|
-| Resource group | `rg-dcdti-{lab_owner}-ocio-plt-{region}` | `ocio` / `plt` / `prod` / `high`; tag policy in audit mode |
+| Resource group | `rg-dcdti-{lab_owner}-ocio-plt-{region}` | `dcdti` / `ocio` / `plt` / `prod` / `high`; tag policy in audit mode |
 | VNet | `vnet-dcdti-{lab_owner}-ocio-plt` (`10.43.0.0/16`) | `snet-web` `10.43.1.0/24`, `snet-data` `10.43.2.0/24` |
 | NSGs | `nsg-dcdti-{lab_owner}-ocio-web` / `-data` | Web: HTTP (and RDP, legacy posture) from `operator_source_ranges` only. Data: SQL `1433` from `snet-web` only. |
 | Web VM | `vm-dcdti-{lab_owner}-ocio-web` (`ASTWEB01`) | Windows Server 2022 Azure Edition, IIS + ASP.NET 4.8, public IP, trusted launch |
