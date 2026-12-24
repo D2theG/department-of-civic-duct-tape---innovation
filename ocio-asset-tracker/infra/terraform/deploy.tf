@@ -6,7 +6,8 @@
 # app/ in the scripts (text gzip+base64, images base64), so a change to any of
 # them changes the script and the next apply re-runs it. The SQL password goes
 # from state to the VM as a protected parameter and never reaches a CI log.
-# Re-running the SQL script recreates the database from the seed.
+# Re-running the SQL script recreates the database from the seed. Tag-only
+# changes are ignored on both Run Commands (lifecycle below).
 #######################################
 
 locals {
@@ -66,6 +67,12 @@ resource "azurerm_virtual_machine_run_command" "sql_seed" {
   })
 
   depends_on = [azurerm_mssql_virtual_machine.sql]
+  # A tags-only update makes Azure run the script again (seen 2026-12-24: the
+  # rev 1.3 retag re-ran the DB seed, which hung past the 30m timeout). Tags
+  # are set on create; script, app and seed changes still re-run it.
+  lifecycle {
+    ignore_changes = [tags]
+  }
 }
 
 resource "azurerm_virtual_machine_run_command" "web_app" {
@@ -110,4 +117,10 @@ resource "azurerm_virtual_machine_run_command" "web_app" {
   })
 
   depends_on = [azurerm_virtual_machine_run_command.sql_seed, azurerm_virtual_machine_extension.web_iis]
+  # A tags-only update makes Azure run the script again (seen 2026-12-24: the
+  # rev 1.3 retag re-ran the DB seed, which hung past the 30m timeout). Tags
+  # are set on create; script, app and seed changes still re-run it.
+  lifecycle {
+    ignore_changes = [tags]
+  }
 }
